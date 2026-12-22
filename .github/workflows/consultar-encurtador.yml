@@ -1,0 +1,42 @@
+name: Consultar encurtador Downloader
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/consultar-encurtador.yml
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar página sem executar conteúdo remoto
+        run: |
+          set -euo pipefail
+          status=$(curl --location --silent --show-error --max-time 30 \
+            --output pagina.html --write-out '%{http_code}' \
+            'https://go.aftvnews.com/')
+          echo "HTTP $status"
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class FormParser(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  if tag in {"form", "input", "button", "script"}:
+                      safe = {k: v for k, v in attrs if k in {"action", "method", "name", "type", "id", "src"}}
+                      print(tag, safe)
+
+          text = Path("pagina.html").read_text(errors="replace")
+          print("Tamanho:", len(text))
+          FormParser().feed(text)
+          PY
+
+      - name: Guardar página para diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: pagina-encurtador
+          path: pagina.html
+          retention-days: 1
