@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,3 +49,44 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar APK compilado
+        uses: actions/download-artifact@v4
+        with:
+          name: meu-player-tv-apk
+          path: release-files
+
+      - name: Anexar APK ao download privado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mv release-files/app-debug.apk release-files/meu-player-tv-v0.1.0.apk
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == "v0.1.0") | .id' | head -1)
+          if [ -z "$release_id" ]; then
+            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
+              -f tag_name='v0.1.0' -f target_commitish='main' \
+              -f name='Meu Player TV 0.1.0' -F draft=true \
+              --jq '.id')
+          fi
+          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq '.[] | select(.name == "meu-player-tv-v0.1.0.apk") | .id' | head -1)
+          if [ -z "$asset_id" ]; then
+            gh api --method POST \
+              -H 'Content-Type: application/vnd.android.package-archive' \
+              --input release-files/meu-player-tv-v0.1.0.apk \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=meu-player-tv-v0.1.0.apk" >/dev/null
+          fi
+          release_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH \
+            -f name='Meu Player TV 0.1.0' \
+            -f body='Primeiro APK de teste para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado.' \
+            -F draft=false --jq '.html_url')
+          echo "APK publicado: $release_url" >> "$GITHUB_STEP_SUMMARY"
