@@ -9,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.geraldofieg.meuplayertv.R
@@ -16,15 +17,45 @@ import com.geraldofieg.meuplayertv.data.ContentRepository
 import com.geraldofieg.meuplayertv.data.FavoritesStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
 import com.geraldofieg.meuplayertv.model.ContentCatalog
+import com.geraldofieg.meuplayertv.model.EpgEntry
+import com.geraldofieg.meuplayertv.model.SourceType
 import com.geraldofieg.meuplayertv.model.Profile
 import com.geraldofieg.meuplayertv.model.TvContent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ContentAdapter
     private lateinit var categoryAdapter: CategoryAdapter
     private val selectedCategory = mutableMapOf<Tab, String>()
+    private val repository = ContentRepository()
+    private val epgCache = mutableMapOf<String, CachedEpg>()
+    private val epgInFlight = mutableSetOf<String>()
+    private val epgLimit = Semaphore(4)
+    private val epgProvider = object : EpgProvider {
+        override fun cached(item: TvContent): List<EpgEntry>? {
+            val entry = epgCache[item.id] ?: return null
+            return if (System.currentTimeMillis() < entry.validUntil) entry.listings else null
+        }
+
+        override fun request(item: TvContent) {
+            val profile = loadedProfile ?: return
+            val streamId = item.remoteId ?: return
+            if (!epgInFlight.add(item.id)) return
+            lifecycleScope.launch {
+                val listings = epgLimit.withPermit {
+                    runCatching { repository.loadShortEpg(profile, streamId) }.getOrDefault(emptyList())
+                }
+                val now = System.currentTimeMillis()
+                val currentEnd = listings.firstOrNull { it.startMillis <= now && now < it.endMillis }?.endMillis
+                epgCache[item.id] = CachedEpg(listings, currentEnd ?: (now + 30 * 60 * 1000))
+                epgInFlight.remove(item.id)
+                adapter.refresh(item.id)
+            }
+        }
+    }
     private lateinit var favorites: FavoritesStore
     private var catalog: ContentCatalog? = null
     private var loadedProfile: Profile? = null
@@ -90,13 +121,15 @@ class MainActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadedProfile = profile
         catalog = null
+        epgCache.clear()
+        epgInFlight.clear()
         findViewById<TextView>(R.id.sourceTitle).text = profile.name
         findViewById<ProgressBar>(R.id.loading).visibility = View.VISIBLE
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "Carregando conteúdo…"
 
         loadJob = lifecycleScope.launch {
-            runCatching { ContentRepository().load(profile) }
+            runCatching { repository.load(profile) }
                 .onSuccess {
                     catalog = it
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
@@ -177,8 +210,22 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "$label • $categoryLabel • ${items.size} itens"
+        applyListStyle()
         adapter.submit(items, favoriteIds)
         findViewById<RecyclerView>(R.id.contentList).scrollToPosition(0)
+    }
+
+    /** Filmes e séries em grade de capas; canais em lista com programação (EPG). */
+    private fun applyListStyle() {
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        val posters = tab != Tab.LIVE
+        adapter.epgProvider = if (tab == Tab.LIVE && loadedProfile?.type == SourceType.XTREAM) epgProvider else null
+        if (posters && list.layoutManager !is GridLayoutManager) {
+            list.layoutManager = GridLayoutManager(this, POSTER_COLUMNS)
+        } else if (!posters && list.layoutManager is GridLayoutManager) {
+            list.layoutManager = LinearLayoutManager(this)
+        }
+        adapter.posterMode = posters
     }
 
     private fun openItem(item: TvContent) {
@@ -186,11 +233,25 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SeriesActivity::class.java).apply {
                 putExtra(SeriesActivity.EXTRA_SERIES_ID, item.seriesId)
                 putExtra(SeriesActivity.EXTRA_NAME, item.name)
+                putExtra(SeriesActivity.EXTRA_ID, item.id)
+                putExtra(SeriesActivity.EXTRA_COVER, item.logoUrl)
+                putExtra(SeriesActivity.EXTRA_GROUP, item.group)
             })
             return
         }
         if (item.streamUrl.isNullOrBlank()) {
             Toast.makeText(this, "Este item não possui endereço de reprodução.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (item.kind == com.geraldofieg.meuplayertv.model.ContentKind.MOVIE) {
+            startActivity(Intent(this, DetailsActivity::class.java).apply {
+                putExtra(DetailsActivity.EXTRA_ID, item.id)
+                putExtra(DetailsActivity.EXTRA_NAME, item.name)
+                putExtra(DetailsActivity.EXTRA_GROUP, item.group)
+                putExtra(DetailsActivity.EXTRA_URL, item.streamUrl)
+                putExtra(DetailsActivity.EXTRA_VOD_ID, item.remoteId ?: -1)
+                putExtra(DetailsActivity.EXTRA_COVER, item.logoUrl)
+            })
             return
         }
         startActivity(Intent(this, PlayerActivity::class.java).apply {
@@ -213,9 +274,12 @@ class MainActivity : AppCompatActivity() {
 
     private enum class Tab { LIVE, MOVIES, SERIES }
 
+    private data class CachedEpg(val listings: List<EpgEntry>, val validUntil: Long)
+
     companion object {
         private const val KEY_FAVORITES = "favoritos"
         private const val KEY_ALL = "todos"
         private const val CATEGORY_PREFIX = "cat:"
+        private const val POSTER_COLUMNS = 5
     }
 }

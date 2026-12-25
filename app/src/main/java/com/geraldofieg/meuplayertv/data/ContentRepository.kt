@@ -1,6 +1,8 @@
 package com.geraldofieg.meuplayertv.data
 
 import com.geraldofieg.meuplayertv.model.ContentCatalog
+import com.geraldofieg.meuplayertv.model.EpgEntry
+import com.geraldofieg.meuplayertv.model.MediaDetails
 import com.geraldofieg.meuplayertv.model.Profile
 import com.geraldofieg.meuplayertv.model.SourceType
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +24,13 @@ class ContentRepository(
         SourceType.XTREAM -> xtreamClient.loadCatalog(profile)
     }
 
-    suspend fun loadEpisodes(profile: Profile, seriesId: Int) = xtreamClient.loadEpisodes(profile, seriesId)
+    suspend fun loadSeriesDetails(profile: Profile, seriesId: Int) = xtreamClient.loadSeriesDetails(profile, seriesId)
+
+    suspend fun loadMovieDetails(profile: Profile, vodId: Int): MediaDetails =
+        if (profile.type == SourceType.XTREAM) xtreamClient.loadMovieDetails(profile, vodId) else MediaDetails()
+
+    suspend fun loadShortEpg(profile: Profile, streamId: Int): List<EpgEntry> =
+        if (profile.type == SourceType.XTREAM) xtreamClient.loadShortEpg(profile, streamId) else emptyList()
 
     private suspend fun loadM3u(url: String): ContentCatalog = withContext(Dispatchers.IO) {
         val text = client.getFollowingJsRedirects(url, XtreamClient.XTREAM_USER_AGENT)

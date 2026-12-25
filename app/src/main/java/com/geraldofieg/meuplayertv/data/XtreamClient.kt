@@ -2,6 +2,9 @@ package com.geraldofieg.meuplayertv.data
 
 import com.geraldofieg.meuplayertv.model.ContentCatalog
 import com.geraldofieg.meuplayertv.model.ContentKind
+import com.geraldofieg.meuplayertv.model.EpgEntry
+import com.geraldofieg.meuplayertv.model.MediaDetails
+import com.geraldofieg.meuplayertv.model.SeriesDetails
 import com.geraldofieg.meuplayertv.model.Profile
 import com.geraldofieg.meuplayertv.model.TvContent
 import kotlinx.coroutines.Dispatchers
@@ -40,32 +43,112 @@ class XtreamClient(private val client: OkHttpClient) {
         )
     }
 
-    suspend fun loadEpisodes(profile: Profile, seriesId: Int): List<TvContent> = withContext(Dispatchers.IO) {
+    suspend fun loadSeriesDetails(profile: Profile, seriesId: Int): SeriesDetails = withContext(Dispatchers.IO) {
         val root = requestJson(profile, "get_series_info", mapOf("series_id" to seriesId.toString())) as? JSONObject
             ?: error("O servidor não devolveu os episódios esperados.")
-        val episodes = root.optJSONObject("episodes") ?: return@withContext emptyList()
+        val details = parseDetails(root.optJSONObject("info"))
         val result = mutableListOf<TvContent>()
 
-        episodes.keys().forEach { seasonKey ->
-            val season = episodes.optJSONArray(seasonKey) ?: return@forEach
+        fun addSeason(seasonKey: String, season: JSONArray) {
             for (index in 0 until season.length()) {
                 val episode = season.optJSONObject(index) ?: continue
                 val id = episode.optInt("id", -1)
                 if (id < 0) continue
+                val seasonNumber = episode.optString("season").ifBlank { seasonKey }
                 val number = episode.optInt("episode_num", index + 1)
                 val title = episode.optString("title").ifBlank { "Episódio $number" }
                 val extension = episode.optString("container_extension", "mp4").safeExtension()
+                val info = episode.optJSONObject("info")
                 result += TvContent(
                     id = "xtream:episode:$id",
                     name = title,
-                    group = "Temporada $seasonKey • Episódio $number",
+                    group = "Temporada $seasonNumber • Episódio $number",
+                    logoUrl = info?.optString("movie_image")?.cleanUrl(),
                     streamUrl = streamUrl(profile, "series", id, extension),
                     kind = ContentKind.EPISODE,
+                    plot = info?.optString("plot")?.cleanText()?.ifBlank { null },
                 )
             }
         }
-        result.sortedWith(compareBy<TvContent>({ seasonNumber(it.group) }, { episodeNumber(it.group) }))
+
+        when (val episodes = root.opt("episodes")) {
+            is JSONObject -> episodes.keys().forEach { key -> episodes.optJSONArray(key)?.let { addSeason(key, it) } }
+            is JSONArray -> for (i in 0 until episodes.length()) {
+                episodes.optJSONArray(i)?.let { addSeason((i + 1).toString(), it) }
+            }
+        }
+        SeriesDetails(
+            details = details,
+            episodes = result.sortedWith(compareBy<TvContent>({ seasonNumber(it.group) }, { episodeNumber(it.group) })),
+        )
     }
+
+    suspend fun loadMovieDetails(profile: Profile, vodId: Int): MediaDetails = withContext(Dispatchers.IO) {
+        val root = requestJson(profile, "get_vod_info", mapOf("vod_id" to vodId.toString())) as? JSONObject
+            ?: return@withContext MediaDetails()
+        parseDetails(root.optJSONObject("info"))
+    }
+
+    /** Programa atual e os próximos de um canal (EPG curto do Xtream). */
+    suspend fun loadShortEpg(profile: Profile, streamId: Int, limit: Int = 4): List<EpgEntry> = withContext(Dispatchers.IO) {
+        val root = runCatching {
+            requestJson(profile, "get_short_epg", mapOf("stream_id" to streamId.toString(), "limit" to limit.toString()))
+        }.getOrNull() as? JSONObject ?: return@withContext emptyList()
+        parseEpg(root)
+    }
+
+    internal fun parseEpg(root: JSONObject): List<EpgEntry> {
+        val listings = root.optJSONArray("epg_listings") ?: return emptyList()
+        return buildList {
+            for (i in 0 until listings.length()) {
+                val item = listings.optJSONObject(i) ?: continue
+                val start = item.optString("start_timestamp").toLongOrNull()?.times(1000) ?: continue
+                val end = (item.optString("stop_timestamp").ifBlank { item.optString("end_timestamp") })
+                    .toLongOrNull()?.times(1000) ?: continue
+                add(
+                    EpgEntry(
+                        title = decodeEpgText(item.optString("title")),
+                        description = decodeEpgText(item.optString("description")),
+                        startMillis = start,
+                        endMillis = end,
+                    )
+                )
+            }
+        }.sortedBy { it.startMillis }
+    }
+
+    /** O Xtream costuma mandar título e descrição do EPG em Base64. */
+    internal fun decodeEpgText(value: String): String {
+        if (value.isBlank()) return ""
+        val looksBase64 = value.length % 4 == 0 && value.matches(Regex("^[A-Za-z0-9+/]+={0,2}$"))
+        if (!looksBase64) return value.trim()
+        return runCatching {
+            String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8).trim()
+        }.getOrDefault(value.trim())
+    }
+
+    internal fun parseDetails(info: JSONObject?): MediaDetails {
+        if (info == null) return MediaDetails()
+        fun text(vararg keys: String) = keys.asSequence()
+            .map { info.optString(it).cleanText() }
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+        val release = text("releasedate", "releaseDate", "release_date", "year")
+        return MediaDetails(
+            plot = text("plot", "description", "overview"),
+            genre = text("genre"),
+            year = Regex("(\\d{4})").find(release)?.value.orEmpty(),
+            duration = text("duration"),
+            rating = text("rating", "rating_5based").takeUnless { it == "0" }.orEmpty(),
+            cast = text("cast", "actors"),
+            director = text("director"),
+            coverUrl = text("cover_big", "movie_image", "cover").cleanUrl(),
+        )
+    }
+
+    private fun String.cleanText(): String = trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+
+    private fun String.cleanUrl(): String? = cleanText().takeIf { it.startsWith("http", ignoreCase = true) }
 
     private suspend fun loadLive(profile: Profile): Pair<List<TvContent>, List<String>> = withContext(Dispatchers.IO) {
         val categories = categories(profile, "get_live_categories")
@@ -83,6 +166,7 @@ class XtreamClient(private val client: OkHttpClient) {
                         logoUrl = item.optString("stream_icon").takeIf(String::isNotBlank),
                         streamUrl = streamUrl(profile, "live", id, "ts"),
                         kind = ContentKind.LIVE,
+                        remoteId = id,
                     )
                 )
             }
@@ -107,6 +191,7 @@ class XtreamClient(private val client: OkHttpClient) {
                         logoUrl = item.optString("stream_icon").takeIf(String::isNotBlank),
                         streamUrl = streamUrl(profile, "movie", id, extension),
                         kind = ContentKind.MOVIE,
+                        remoteId = id,
                     )
                 )
             }

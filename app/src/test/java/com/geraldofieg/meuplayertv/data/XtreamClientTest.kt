@@ -26,6 +26,37 @@ class XtreamClientTest {
     }
 
     @Test
+    fun `le o EPG curto em ordem de horario`() {
+        val root = org.json.JSONObject(
+            """{"epg_listings":[
+                {"title":"Novela","description":"","start_timestamp":"2000","stop_timestamp":"3000"},
+                {"title":"Jornal","description":"Notícias","start_timestamp":"1000","stop_timestamp":"2000"}
+            ]}"""
+        )
+
+        val epg = XtreamClient(OkHttpClient()).parseEpg(root)
+
+        assertEquals(listOf("Jornal", "Novela"), epg.map { it.title })
+        assertEquals(1_000_000L, epg.first().startMillis)
+        assertEquals(2_000_000L, epg.first().endMillis)
+    }
+
+    @Test
+    fun `le a ficha do filme e ignora campos vazios`() {
+        val info = org.json.JSONObject(
+            """{"plot":"Um espião.","genre":"Ação","releasedate":"2021-09-30","duration":"02:43:00",
+                "rating":"7.3","cast":"Daniel Craig","director":"null","cover_big":"https://img.test/c.jpg"}"""
+        )
+
+        val details = XtreamClient(OkHttpClient()).parseDetails(info)
+
+        assertEquals("Um espião.", details.plot)
+        assertEquals("2021", details.year)
+        assertEquals("", details.director)
+        assertEquals("https://img.test/c.jpg", details.coverUrl)
+    }
+
+    @Test
     fun `usa category_ids quando category_id vem vazio`() {
         val categories = linkedMapOf("10" to "NETFLIX", "20" to "DISNEY")
         val item = org.json.JSONObject("""{"category_id":"","category_ids":[20]}""")
