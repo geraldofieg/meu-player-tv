@@ -1,0 +1,30 @@
+name: Ferramentas Lotus (temporário)
+
+on:
+  push:
+    branches: [lotus-ajustado]
+
+permissions:
+  contents: read
+
+jobs:
+  ferramentas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Juntar ferramentas
+        run: |
+          set -euo pipefail
+          mkdir -p kit
+          curl -sSLf -o kit/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar
+          SDK=/usr/local/lib/android/sdk
+          BT=$(ls -d $SDK/build-tools/* | sort -V | tail -1); echo "build-tools: $BT"
+          PL=$(ls -d $SDK/platforms/* | sort -V | tail -1); echo "platform: $PL"
+          cp -r "$BT" kit/build-tools
+          cp "$PL/android.jar" kit/android.jar
+          tar czf kit.tgz kit
+          ls -la kit.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit
+          path: kit.tgz
+          retention-days: 1
