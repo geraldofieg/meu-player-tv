@@ -27,7 +27,17 @@ class XtreamClient(private val client: OkHttpClient) {
         val live = async { loadLive(profile) }
         val movies = async { loadMovies(profile) }
         val series = async { loadSeries(profile) }
-        ContentCatalog(live.await(), movies.await(), series.await())
+        val (liveItems, liveOrder) = live.await()
+        val (movieItems, movieOrder) = movies.await()
+        val (seriesItems, seriesOrder) = series.await()
+        ContentCatalog(
+            live = liveItems,
+            movies = movieItems,
+            series = seriesItems,
+            liveCategories = liveOrder,
+            movieCategories = movieOrder,
+            seriesCategories = seriesOrder,
+        )
     }
 
     suspend fun loadEpisodes(profile: Profile, seriesId: Int): List<TvContent> = withContext(Dispatchers.IO) {
@@ -57,10 +67,10 @@ class XtreamClient(private val client: OkHttpClient) {
         result.sortedWith(compareBy<TvContent>({ seasonNumber(it.group) }, { episodeNumber(it.group) }))
     }
 
-    private suspend fun loadLive(profile: Profile): List<TvContent> = withContext(Dispatchers.IO) {
+    private suspend fun loadLive(profile: Profile): Pair<List<TvContent>, List<String>> = withContext(Dispatchers.IO) {
         val categories = categories(profile, "get_live_categories")
         val streams = requestArray(profile, "get_live_streams")
-        buildList {
+        val items = buildList {
             for (index in 0 until streams.length()) {
                 val item = streams.optJSONObject(index) ?: continue
                 val id = item.optInt("stream_id", -1)
@@ -69,7 +79,7 @@ class XtreamClient(private val client: OkHttpClient) {
                     TvContent(
                         id = "xtream:live:$id",
                         name = item.optString("name").ifBlank { "Canal $id" },
-                        group = categories[item.optString("category_id")].orEmpty().ifBlank { "Sem categoria" },
+                        group = categoryName(categories, item),
                         logoUrl = item.optString("stream_icon").takeIf(String::isNotBlank),
                         streamUrl = streamUrl(profile, "live", id, "ts"),
                         kind = ContentKind.LIVE,
@@ -77,12 +87,13 @@ class XtreamClient(private val client: OkHttpClient) {
                 )
             }
         }
+        items to categoryOrder(categories, items)
     }
 
-    private suspend fun loadMovies(profile: Profile): List<TvContent> = withContext(Dispatchers.IO) {
+    private suspend fun loadMovies(profile: Profile): Pair<List<TvContent>, List<String>> = withContext(Dispatchers.IO) {
         val categories = categories(profile, "get_vod_categories")
         val streams = requestArray(profile, "get_vod_streams")
-        buildList {
+        val items = buildList {
             for (index in 0 until streams.length()) {
                 val item = streams.optJSONObject(index) ?: continue
                 val id = item.optInt("stream_id", -1)
@@ -92,7 +103,7 @@ class XtreamClient(private val client: OkHttpClient) {
                     TvContent(
                         id = "xtream:movie:$id",
                         name = item.optString("name").ifBlank { "Filme $id" },
-                        group = categories[item.optString("category_id")].orEmpty().ifBlank { "Sem categoria" },
+                        group = categoryName(categories, item),
                         logoUrl = item.optString("stream_icon").takeIf(String::isNotBlank),
                         streamUrl = streamUrl(profile, "movie", id, extension),
                         kind = ContentKind.MOVIE,
@@ -100,12 +111,13 @@ class XtreamClient(private val client: OkHttpClient) {
                 )
             }
         }
+        items to categoryOrder(categories, items)
     }
 
-    private suspend fun loadSeries(profile: Profile): List<TvContent> = withContext(Dispatchers.IO) {
+    private suspend fun loadSeries(profile: Profile): Pair<List<TvContent>, List<String>> = withContext(Dispatchers.IO) {
         val categories = categories(profile, "get_series_categories")
         val streams = requestArray(profile, "get_series")
-        buildList {
+        val items = buildList {
             for (index in 0 until streams.length()) {
                 val item = streams.optJSONObject(index) ?: continue
                 val id = item.optInt("series_id", -1)
@@ -114,7 +126,7 @@ class XtreamClient(private val client: OkHttpClient) {
                     TvContent(
                         id = "xtream:series:$id",
                         name = item.optString("name").ifBlank { "Série $id" },
-                        group = categories[item.optString("category_id")].orEmpty().ifBlank { "Sem categoria" },
+                        group = categoryName(categories, item),
                         logoUrl = item.optString("cover").takeIf(String::isNotBlank),
                         kind = ContentKind.SERIES,
                         seriesId = id,
@@ -122,16 +134,34 @@ class XtreamClient(private val client: OkHttpClient) {
                 )
             }
         }
+        items to categoryOrder(categories, items)
+    }
+
+    /** Nome da categoria do item; aceita "category_id" e, se vazio, o primeiro de "category_ids". */
+    internal fun categoryName(categories: Map<String, String>, item: JSONObject): String {
+        val direct = item.optString("category_id").takeIf { it.isNotBlank() && it != "null" }
+        val fromList = item.optJSONArray("category_ids")?.let { ids ->
+            (0 until ids.length()).map { ids.optString(it) }.firstOrNull { categories.containsKey(it) }
+        }
+        val id = direct?.takeIf { categories.containsKey(it) } ?: fromList ?: direct
+        return id?.let { categories[it] }.orEmpty().ifBlank { "Sem categoria" }
+    }
+
+    /** Ordem do servidor, só com categorias que têm itens; categorias desconhecidas vão para o fim. */
+    internal fun categoryOrder(categories: Map<String, String>, items: List<TvContent>): List<String> {
+        val used = items.mapTo(LinkedHashSet()) { it.group }
+        val ordered = categories.values.filter { it in used }.distinct()
+        return ordered + used.filter { it !in ordered }
     }
 
     private suspend fun categories(profile: Profile, action: String): Map<String, String> {
         val array = requestArray(profile, action)
-        return buildMap {
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                put(item.optString("category_id"), item.optString("category_name"))
-            }
+        val result = LinkedHashMap<String, String>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            result[item.optString("category_id")] = item.optString("category_name").trim()
         }
+        return result
     }
 
     private suspend fun requestArray(profile: Profile, action: String): JSONArray {

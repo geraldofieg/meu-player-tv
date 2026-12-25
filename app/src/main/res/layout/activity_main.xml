@@ -40,7 +40,6 @@
         <Button android:id="@+id/liveButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:focusable="true" android:text="@string/live" />
         <Button android:id="@+id/moviesButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:focusable="true" android:text="@string/movies" />
         <Button android:id="@+id/seriesButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:focusable="true" android:text="@string/series" />
-        <Button android:id="@+id/favoritesButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:focusable="true" android:text="@string/favorites" />
     </LinearLayout>
 
     <TextView
@@ -68,14 +67,30 @@
         android:textSize="18sp"
         android:visibility="gone" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/contentList"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="20dp" />
+        android:orientation="horizontal"
+        android:paddingStart="24dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/categoryList"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="3"
+            android:clipToPadding="false"
+            android:paddingBottom="20dp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/contentList"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="7"
+            android:clipToPadding="false"
+            android:paddingBottom="20dp" />
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"

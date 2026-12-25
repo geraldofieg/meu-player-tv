@@ -24,10 +24,16 @@ class M3uParser {
             }
         }
 
+        val live = entries.filter { it.kind == ContentKind.LIVE }
+        val movies = entries.filter { it.kind == ContentKind.MOVIE }
+        val series = entries.filter { it.kind == ContentKind.SERIES }
         return ContentCatalog(
-            live = entries.filter { it.kind == ContentKind.LIVE },
-            movies = entries.filter { it.kind == ContentKind.MOVIE },
-            series = entries.filter { it.kind == ContentKind.SERIES },
+            live = live,
+            movies = movies,
+            series = series,
+            liveCategories = live.map { it.group }.distinct(),
+            movieCategories = movies.map { it.group }.distinct(),
+            seriesCategories = series.map { it.group }.distinct(),
         )
     }
 

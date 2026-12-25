@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ContentAdapter
+    private lateinit var categoryAdapter: CategoryAdapter
+    private val selectedCategory = mutableMapOf<Tab, String>()
     private lateinit var favorites: FavoritesStore
     private var catalog: ContentCatalog? = null
     private var loadedProfile: Profile? = null
@@ -40,18 +42,27 @@ class MainActivity : AppCompatActivity() {
             onLongClick = { item ->
                 val added = favorites.toggle(item.id)
                 Toast.makeText(this, if (added) "Adicionado aos favoritos" else "Removido dos favoritos", Toast.LENGTH_SHORT).show()
-                render()
+                refreshAfterFavoriteChange()
             },
         )
         findViewById<RecyclerView>(R.id.contentList).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = this@MainActivity.adapter
+            itemAnimator = null
+        }
+        categoryAdapter = CategoryAdapter { entry ->
+            selectedCategory[tab] = entry.key
+            renderItems()
+        }
+        findViewById<RecyclerView>(R.id.categoryList).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = categoryAdapter
+            itemAnimator = null
         }
 
         findViewById<Button>(R.id.liveButton).setOnClickListener { select(Tab.LIVE) }
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
-        findViewById<Button>(R.id.favoritesButton).setOnClickListener { select(Tab.FAVORITES) }
         findViewById<Button>(R.id.settingsButton).setOnClickListener { openSetup() }
     }
 
@@ -107,24 +118,67 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
+    private fun itemsOf(currentCatalog: ContentCatalog, forTab: Tab): List<TvContent> = when (forTab) {
+        Tab.LIVE -> currentCatalog.live
+        Tab.MOVIES -> currentCatalog.movies
+        Tab.SERIES -> currentCatalog.series
+    }
+
+    private fun categoryOrderOf(currentCatalog: ContentCatalog, forTab: Tab): List<String> = when (forTab) {
+        Tab.LIVE -> currentCatalog.liveCategories
+        Tab.MOVIES -> currentCatalog.movieCategories
+        Tab.SERIES -> currentCatalog.seriesCategories
+    }
+
+    /** Monta a coluna de categorias da aba atual: Favoritos, Todos e as categorias do servidor. */
     private fun render() {
         val currentCatalog = catalog ?: return
         val favoriteIds = favorites.ids()
-        val items = when (tab) {
-            Tab.LIVE -> currentCatalog.live
-            Tab.MOVIES -> currentCatalog.movies
-            Tab.SERIES -> currentCatalog.series
-            Tab.FAVORITES -> currentCatalog.all().filter { favoriteIds.contains(it.id) }
+        val all = itemsOf(currentCatalog, tab)
+        val counts = all.groupingBy { it.group }.eachCount()
+        val favoriteCount = all.count { favoriteIds.contains(it.id) }
+        val entries = buildList {
+            add(CategoryEntry(KEY_FAVORITES, "★ Favoritos", favoriteCount))
+            add(CategoryEntry(KEY_ALL, "Todos", all.size))
+            categoryOrderOf(currentCatalog, tab).forEach { name ->
+                val count = counts[name] ?: 0
+                if (count > 0) add(CategoryEntry(CATEGORY_PREFIX + name, name, count))
+            }
+        }
+        val remembered = selectedCategory[tab]?.takeIf { key -> entries.any { it.key == key } }
+        val key = remembered
+            ?: if (favoriteCount > 0) KEY_FAVORITES else entries.getOrNull(2)?.key ?: KEY_ALL
+        selectedCategory[tab] = key
+        categoryAdapter.submit(entries, key)
+        findViewById<RecyclerView>(R.id.categoryList).scrollToPosition(categoryAdapter.indexOf(key))
+        renderItems()
+    }
+
+    /** Mostra só os itens da categoria escolhida na aba atual. */
+    private fun renderItems() {
+        val currentCatalog = catalog ?: return
+        val favoriteIds = favorites.ids()
+        val all = itemsOf(currentCatalog, tab)
+        val key = selectedCategory[tab] ?: KEY_ALL
+        val items = when {
+            key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
+            key == KEY_ALL -> all
+            else -> all.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
         }
         val label = when (tab) {
             Tab.LIVE -> "Ao vivo"
             Tab.MOVIES -> "Filmes"
             Tab.SERIES -> "Séries"
-            Tab.FAVORITES -> "Favoritos"
+        }
+        val categoryLabel = when {
+            key == KEY_FAVORITES -> "Favoritos"
+            key == KEY_ALL -> "Todos"
+            else -> key.removePrefix(CATEGORY_PREFIX)
         }
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
-        findViewById<TextView>(R.id.statusText).text = "$label • ${items.size} itens"
+        findViewById<TextView>(R.id.statusText).text = "$label • $categoryLabel • ${items.size} itens"
         adapter.submit(items, favoriteIds)
+        findViewById<RecyclerView>(R.id.contentList).scrollToPosition(0)
     }
 
     private fun openItem(item: TvContent) {
@@ -145,5 +199,23 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private enum class Tab { LIVE, MOVIES, SERIES, FAVORITES }
+    /** Atualiza contagens e estrelas sem tirar o foco do item atual. */
+    private fun refreshAfterFavoriteChange() {
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        val focused = list.focusedChild?.let { list.getChildAdapterPosition(it) } ?: RecyclerView.NO_POSITION
+        val inFavorites = selectedCategory[tab] == KEY_FAVORITES
+        render()
+        if (!inFavorites && focused != RecyclerView.NO_POSITION) {
+            list.scrollToPosition(focused)
+            list.post { list.findViewHolderForAdapterPosition(focused)?.itemView?.requestFocus() }
+        }
+    }
+
+    private enum class Tab { LIVE, MOVIES, SERIES }
+
+    companion object {
+        private const val KEY_FAVORITES = "favoritos"
+        private const val KEY_ALL = "todos"
+        private const val CATEGORY_PREFIX = "cat:"
+    }
 }
