@@ -79,12 +79,13 @@ jobs:
           fi
           asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
             --jq '.[] | select(.name == "meu-player-tv-v0.1.0.apk") | .id' | head -1)
-          if [ -z "$asset_id" ]; then
-            gh api --method POST \
-              -H 'Content-Type: application/vnd.android.package-archive' \
-              --input release-files/meu-player-tv-v0.1.0.apk \
-              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=meu-player-tv-v0.1.0.apk" >/dev/null
+          if [ -n "$asset_id" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" >/dev/null
           fi
+          gh api --method POST \
+            -H 'Content-Type: application/vnd.android.package-archive' \
+            --input release-files/meu-player-tv-v0.1.0.apk \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=meu-player-tv-v0.1.0.apk" >/dev/null
           release_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH \
             -f name='Meu Player TV 0.1.0' \
             -f body='Primeiro APK de teste para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado.' \
