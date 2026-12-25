@@ -1,26 +1,55 @@
-name: Investigar download Lotus
+name: Baixar APK Lotus
 
 on:
   push:
     branches: [baixar-apk-lotus]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  investigar:
+  baixar:
     runs-on: ubuntu-latest
     steps:
-      - name: Abrir páginas
+      - name: Baixar APK pelo código 9953407
         run: |
+          set -euo pipefail
           UA="Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
-          mkdir -p paginas
-          for u in "https://aplicativolotus.com.br/download" "https://aftv.news/9953407"; do
-            echo "=================== $u"
-            curl -sSL -A "$UA" -D - -o "paginas/p.html" -w "FINAL: %{url_effective} HTTP %{http_code} TIPO %{content_type}\n" "$u" | grep -iE '^(HTTP|location|content-type|FINAL)' || true
-            file paginas/p.html
-            echo "--- links e formulários:"
-            grep -oiE '(href|src|action|data-[a-z-]+)="[^"]+"' paginas/p.html | sort -u | head -150 || true
-            echo "--- trechos com codigo/apk/download:"
-            grep -oiE '.{0,200}(9953407|\.apk|codigo|código|download).{0,200}' paginas/p.html | head -60 || true
-          done
+          curl -sSL -A "$UA" -D cabecalhos.txt -o lotus.apk \
+            -w "FINAL: %{url_effective} HTTP %{http_code} TIPO %{content_type} TAMANHO %{size_download}\n" \
+            "https://rma.la/lotus"
+          grep -iE '^(HTTP|location|content-type|content-disposition|content-length)' cabecalhos.txt || true
+          file lotus.apk
+          if ! unzip -l lotus.apk AndroidManifest.xml >/dev/null 2>&1; then
+            echo "Não é um APK. Início do conteúdo:"; head -c 3000 lotus.apk; exit 1
+          fi
+
+      - name: Conferir o APK
+        run: |
+          set -euo pipefail
+          BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* | sort -V | tail -1)
+          echo "SHA-256: $(sha256sum lotus.apk | cut -d' ' -f1)" | tee resumo.txt
+          "$BT/aapt" dump badging lotus.apk | grep -E "^(package|application-label|sdkVersion|targetSdkVersion|uses-permission|native-code)" | tee -a resumo.txt
+          "$BT/apksigner" verify --print-certs lotus.apk | grep -E "Signer #1 certificate (DN|SHA-256)" | tee -a resumo.txt || true
+          cat resumo.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar em release rascunho (não pública)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          versao=$(/usr/local/lib/android/sdk/build-tools/$(ls /usr/local/lib/android/sdk/build-tools | sort -V | tail -1)/aapt dump badging lotus.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          nome="lotus-${versao:-desconhecida}.apk"
+          mv lotus.apk "$nome"
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.name == "APK Lotus (terceiros)") | .id' | head -1)
+          if [ -z "$release_id" ]; then
+            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
+              -f tag_name='lotus-apk' -f target_commitish='main' \
+              -f name='APK Lotus (terceiros)' -F draft=true \
+              -f body="APK do Lotus baixado pelo código Downloader 9953407 (https://rma.la/lotus). Aplicativo de terceiros, não faz parte do Meu Player TV.
+          $(cat resumo.txt)" --jq '.id')
+          fi
+          gh api --method POST -H 'Content-Type: application/vnd.android.package-archive' \
+            --input "$nome" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$nome" --jq '.name, .size'
