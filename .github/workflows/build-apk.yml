@@ -88,6 +88,10 @@ jobs:
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=meu-player-tv-v0.1.0.apk" >/dev/null
           release_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH \
             -f name='Meu Player TV 0.1.0' \
-            -f body='Primeiro APK de teste para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado.' \
+            -f body="Link para copiar e colar no go.aftvnews.com (gerar código do Downloader):
+
+          https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.0/meu-player-tv-v0.1.0.apk
+
+          APK de teste para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado." \
             -F draft=false --jq '.html_url')
           echo "APK publicado: $release_url" >> "$GITHUB_STEP_SUMMARY"
