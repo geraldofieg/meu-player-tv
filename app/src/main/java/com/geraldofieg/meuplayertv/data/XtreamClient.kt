@@ -11,7 +11,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -188,18 +187,11 @@ class XtreamClient(private val client: OkHttpClient) {
             .addQueryParameter("action", action)
         extra.forEach { (key, value) -> builder.addQueryParameter(key, value) }
 
-        val request = Request.Builder()
-            .url(builder.build())
-            .header("User-Agent", XTREAM_USER_AGENT)
-            .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("O servidor respondeu com HTTP ${response.code}.")
-            response.body?.string() ?: error("O servidor devolveu uma resposta vazia.")
-        }
+        client.getFollowingJsRedirects(builder.build().toString(), XTREAM_USER_AGENT)
     }
 
     private fun String.snippet(): String =
-        trim().replace(Regex("\\s+"), " ").take(300)
+        trim().replace(Regex("\\s+"), " ").take(300).maskCredentials()
 
     internal fun streamUrl(profile: Profile, bucket: String, id: Int, extension: String): String {
         val base = profile.serverUrl.normalizedBaseUrl()
