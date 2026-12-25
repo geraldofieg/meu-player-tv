@@ -45,6 +45,8 @@ data class MediaDetails(
     val cast: String = "",
     val director: String = "",
     val coverUrl: String? = null,
+    /** Código do vídeo no YouTube (ou endereço completo), quando o servidor informa. */
+    val trailer: String = "",
 )
 
 data class SeriesDetails(

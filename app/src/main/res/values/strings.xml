@@ -12,4 +12,6 @@
     <string name="settings">Configurar fonte</string>
     <string name="favorite_hint">Segure OK sobre um item para adicionar ou remover dos favoritos.</string>
     <string name="play">Assistir</string>
+    <string name="trailer">▶ Trailer</string>
+    <string name="search_hint">Buscar nesta aba (nome do canal, filme ou série)</string>
 </resources>

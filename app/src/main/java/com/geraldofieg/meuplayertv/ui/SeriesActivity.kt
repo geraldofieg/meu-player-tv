@@ -89,6 +89,11 @@ class SeriesActivity : AppCompatActivity() {
         val credits = details.cast.takeIf { it.isNotBlank() }?.let { "\n\nElenco: $it" }.orEmpty()
         findViewById<TextView>(R.id.seriesPlot).text =
             details.plot.ifBlank { "O servidor não enviou sinopse para esta série." } + credits
+        val trailer = Trailer.url(details.trailer)
+        findViewById<Button>(R.id.seriesTrailer).apply {
+            visibility = if (trailer == null) View.GONE else View.VISIBLE
+            setOnClickListener { Trailer.open(this@SeriesActivity, details.trailer) }
+        }
         val better = details.coverUrl
         if (!better.isNullOrBlank() && better != originalCover) {
             findViewById<ImageView>(R.id.seriesCover).load(better) { crossfade(false) }

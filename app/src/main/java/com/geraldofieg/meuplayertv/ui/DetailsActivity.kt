@@ -83,6 +83,11 @@ class DetailsActivity : AppCompatActivity() {
             details.director.takeIf { it.isNotBlank() }?.let { "Direção: $it" },
             details.cast.takeIf { it.isNotBlank() }?.let { "Elenco: $it" },
         ).filterNotNull().joinToString("\n")
+        val trailer = Trailer.url(details.trailer)
+        findViewById<Button>(R.id.detailsTrailer).apply {
+            visibility = if (trailer == null) View.GONE else View.VISIBLE
+            setOnClickListener { Trailer.open(this@DetailsActivity, details.trailer) }
+        }
         val better = details.coverUrl
         if (!better.isNullOrBlank() && better != originalCover) {
             findViewById<ImageView>(R.id.detailsCover).load(better) { crossfade(false) }

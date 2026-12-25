@@ -143,6 +143,7 @@ class XtreamClient(private val client: OkHttpClient) {
             cast = text("cast", "actors"),
             director = text("director"),
             coverUrl = text("cover_big", "movie_image", "cover").cleanUrl(),
+            trailer = text("youtube_trailer", "trailer"),
         )
     }
 

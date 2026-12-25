@@ -3,7 +3,12 @@ package com.geraldofieg.meuplayertv.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -31,6 +36,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var categoryAdapter: CategoryAdapter
     private val selectedCategory = mutableMapOf<Tab, String>()
     private val repository = ContentRepository()
+    private var searchQuery = ""
+    private val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val searchRunnable = Runnable { renderItems() }
     private val epgCache = mutableMapOf<String, CachedEpg>()
     private val epgInFlight = mutableSetOf<String>()
     private val epgLimit = Semaphore(4)
@@ -83,6 +91,11 @@ class MainActivity : AppCompatActivity() {
         }
         categoryAdapter = CategoryAdapter { entry ->
             selectedCategory[tab] = entry.key
+            if (searchQuery.isNotBlank()) {
+                searchQuery = ""
+                searchHandler.removeCallbacks(searchRunnable)
+                findViewById<EditText>(R.id.searchInput).text?.clear()
+            }
             renderItems()
         }
         findViewById<RecyclerView>(R.id.categoryList).apply {
@@ -95,6 +108,30 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
         findViewById<Button>(R.id.settingsButton).setOnClickListener { openSetup() }
+
+        val search = findViewById<EditText>(R.id.searchInput)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                searchQuery = s?.toString().orEmpty()
+                searchHandler.removeCallbacks(searchRunnable)
+                searchHandler.postDelayed(searchRunnable, 350)
+            }
+        })
+        search.setOnEditorActionListener { view, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
+                searchHandler.removeCallbacks(searchRunnable)
+                renderItems()
+                findViewById<RecyclerView>(R.id.contentList).post {
+                    findViewById<RecyclerView>(R.id.contentList).getChildAt(0)?.requestFocus()
+                }
+                true
+            } else {
+                false
+            }
+        }
     }
 
     override fun onResume() {
@@ -193,7 +230,9 @@ class MainActivity : AppCompatActivity() {
         val favoriteIds = favorites.ids()
         val all = itemsOf(currentCatalog, tab)
         val key = selectedCategory[tab] ?: KEY_ALL
+        val query = normalize(searchQuery)
         val items = when {
+            query.isNotEmpty() -> all.filter { normalize(it.name).contains(query) }
             key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
             key == KEY_ALL -> all
             else -> all.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
@@ -204,6 +243,7 @@ class MainActivity : AppCompatActivity() {
             Tab.SERIES -> "Séries"
         }
         val categoryLabel = when {
+            query.isNotEmpty() -> "Busca: \"${searchQuery.trim()}\""
             key == KEY_FAVORITES -> "Favoritos"
             key == KEY_ALL -> "Todos"
             else -> key.removePrefix(CATEGORY_PREFIX)
@@ -271,6 +311,12 @@ class MainActivity : AppCompatActivity() {
             list.post { list.findViewHolderForAdapterPosition(focused)?.itemView?.requestFocus() }
         }
     }
+
+    /** Sem acentos e em minúsculas, para "acao" achar "AÇÃO". */
+    private fun normalize(text: String): String =
+        java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase()
 
     private enum class Tab { LIVE, MOVIES, SERIES }
 
