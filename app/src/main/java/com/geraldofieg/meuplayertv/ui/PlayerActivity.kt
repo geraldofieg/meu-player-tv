@@ -6,9 +6,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.geraldofieg.meuplayertv.R
+import com.geraldofieg.meuplayertv.data.XtreamClient
 
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
@@ -27,7 +30,13 @@ class PlayerActivity : AppCompatActivity() {
             finish()
             return
         }
-        val instance = ExoPlayer.Builder(this).build().also { builtPlayer ->
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
+            .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
+        val instance = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().also { builtPlayer ->
             builtPlayer.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()

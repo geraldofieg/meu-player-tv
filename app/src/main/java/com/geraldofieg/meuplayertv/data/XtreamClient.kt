@@ -17,6 +17,12 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 class XtreamClient(private val client: OkHttpClient) {
+    companion object {
+        // Crachá aceito pela maioria dos servidores Xtream; alguns recusam apps desconhecidos.
+        const val XTREAM_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36"
+    }
+
     suspend fun loadCatalog(profile: Profile): ContentCatalog = coroutineScope {
         validateProfile(profile)
         val live = async { loadLive(profile) }
@@ -130,15 +136,50 @@ class XtreamClient(private val client: OkHttpClient) {
     }
 
     private suspend fun requestArray(profile: Profile, action: String): JSONArray {
-        return requestJson(profile, action) as? JSONArray
-            ?: error("O servidor devolveu um formato inesperado para $action.")
+        val raw = requestRaw(profile, action)
+        val parsed = try {
+            JSONTokener(raw).nextValue()
+        } catch (e: Exception) {
+            error("O servidor não respondeu em JSON para $action. Começo da resposta: ${raw.snippet()}")
+        }
+        return when (parsed) {
+            is JSONArray -> parsed
+            is JSONObject -> {
+                val userInfo = parsed.optJSONObject("user_info")
+                if (userInfo != null && userInfo.optInt("auth", 1) == 0) {
+                    error("O servidor recusou o usuário ou a senha.")
+                }
+                listOf(action, "categories", "data", "result", "items", "available_channels")
+                    .firstNotNullOfOrNull { parsed.optJSONArray(it) }
+                    ?: error("O servidor devolveu um objeto, não uma lista, em $action. Começo da resposta: ${raw.snippet()}")
+            }
+            else -> error("O servidor devolveu um formato inesperado em $action. Começo da resposta: ${raw.snippet()}")
+        }
     }
 
     private suspend fun requestJson(
         profile: Profile,
         action: String,
         extra: Map<String, String> = emptyMap(),
-    ): Any = withContext(Dispatchers.IO) {
+    ): Any {
+        val raw = requestRaw(profile, action, extra)
+        val parsed = try {
+            JSONTokener(raw).nextValue()
+        } catch (e: Exception) {
+            error("O servidor não respondeu em JSON para $action. Começo da resposta: ${raw.snippet()}")
+        }
+        if (parsed is JSONObject && parsed.has("user_info")) {
+            val authenticated = parsed.optJSONObject("user_info")?.optInt("auth", 0) == 1
+            if (!authenticated) error("O servidor recusou o usuário ou a senha.")
+        }
+        return parsed
+    }
+
+    private suspend fun requestRaw(
+        profile: Profile,
+        action: String,
+        extra: Map<String, String> = emptyMap(),
+    ): String = withContext(Dispatchers.IO) {
         val base = profile.serverUrl.normalizedBaseUrl()
         val builder = base.newBuilder()
             .addPathSegment("player_api.php")
@@ -149,19 +190,16 @@ class XtreamClient(private val client: OkHttpClient) {
 
         val request = Request.Builder()
             .url(builder.build())
-            .header("User-Agent", "MeuPlayerTV/0.1")
+            .header("User-Agent", XTREAM_USER_AGENT)
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("O servidor respondeu com HTTP ${response.code}.")
-            val body = response.body?.string() ?: error("O servidor devolveu uma resposta vazia.")
-            val parsed = JSONTokener(body).nextValue()
-            if (parsed is JSONObject && parsed.has("user_info")) {
-                val authenticated = parsed.optJSONObject("user_info")?.optInt("auth", 0) == 1
-                if (!authenticated) error("O servidor recusou o usuário ou a senha.")
-            }
-            parsed
+            response.body?.string() ?: error("O servidor devolveu uma resposta vazia.")
         }
     }
+
+    private fun String.snippet(): String =
+        trim().replace(Regex("\\s+"), " ").take(300)
 
     internal fun streamUrl(profile: Profile, bucket: String, id: Int, extension: String): String {
         val base = profile.serverUrl.normalizedBaseUrl()
