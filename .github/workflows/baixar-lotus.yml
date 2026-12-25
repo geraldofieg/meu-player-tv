@@ -1,0 +1,26 @@
+name: Investigar download Lotus
+
+on:
+  push:
+    branches: [baixar-apk-lotus]
+
+permissions:
+  contents: read
+
+jobs:
+  investigar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abrir páginas
+        run: |
+          UA="Mozilla/5.0 (Linux; Android 9; AFTMM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+          mkdir -p paginas
+          for u in "https://aplicativolotus.com.br/download" "https://aftv.news/9953407"; do
+            echo "=================== $u"
+            curl -sSL -A "$UA" -D - -o "paginas/p.html" -w "FINAL: %{url_effective} HTTP %{http_code} TIPO %{content_type}\n" "$u" | grep -iE '^(HTTP|location|content-type|FINAL)' || true
+            file paginas/p.html
+            echo "--- links e formulários:"
+            grep -oiE '(href|src|action|data-[a-z-]+)="[^"]+"' paginas/p.html | sort -u | head -150 || true
+            echo "--- trechos com codigo/apk/download:"
+            grep -oiE '.{0,200}(9953407|\.apk|codigo|código|download).{0,200}' paginas/p.html | head -60 || true
+          done
