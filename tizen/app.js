@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.1.0';
-var NEWS = 'Versão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.\n- Atualizações são instaladas pelo celular.';
+var VERSION = '1.2.0';
+var NEWS = 'Versão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -197,15 +197,26 @@ function openSetup() {
   }
   show(1);
 }
+function checkUpdate() {
+  toast('Procurando atualização...');
+  httpText(window.REMOTE_URL + 'version.json?t=' + Date.now(), function (raw) {
+    var v = '';
+    try { v = JSON.parse(raw).version; } catch (e) {}
+    if (!v) return toast('Não consegui conferir a versão.');
+    if (v === VERSION) return toast('Você já está na versão mais nova (' + VERSION + ').');
+    location.reload();
+  }, function () { toast('Não consegui conferir. Veja a internet da TV.'); });
+}
 function openMenu() {
   var h = '<h2>Meu Player TV ' + VERSION + '</h2>' + btn('screen', 'Ajustes de tela e legenda') + btn('log', 'Ver log de diagnóstico') +
-    btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista');
+    btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista') + btn('update', 'Procurar atualização');
   var canRestore = S.catalog && !Store.get('geraldo', false);
   if (canRestore) h += btn('restore', 'Restaurar favoritos do Geraldo (25 canais)');
   openModal(h, {
     screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync,
     news: function () { openModal('<h2>Novidades</h2><pre>' + esc(NEWS) + '</pre>' + btn('ok', 'Fechar'), { ok: closeModal }); },
     reload: function () { closeModal(); load(); },
+    update: function () { closeModal(); checkUpdate(); },
     restore: function () {
       var by = {}, ids = [], miss = [];
       function key(s) { return norm(s).replace(/\s+/g, ' '); }
@@ -507,7 +518,7 @@ document.addEventListener('visibilitychange', function () {
   else { if (modal) closeModal(); if (S.page) closePage(); goToStart(); syncNow(); }
 });
 
-window.onload = function () {
+window.startApp = function () {
   Player.init();
   cats = new VList($('cats')); grid = new VList($('items'));
   cats.draw = grid.draw = function () { return { cls: '', html: '' }; };
