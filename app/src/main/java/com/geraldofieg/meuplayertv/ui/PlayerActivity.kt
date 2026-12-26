@@ -69,7 +69,12 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
-        if (liveZap) addBanner()
+        if (liveZap) {
+            // Canal ao vivo: os controles (pause etc.) só aparecem quando o usuário aperta OK,
+            // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
+            findViewById<PlayerView>(R.id.playerView).controllerAutoShow = false
+            addBanner()
+        }
     }
 
     override fun onStart() {
@@ -203,6 +208,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Mostra o nome do canal na hora; só troca o vídeo quando o usuário para de apertar (evita travar). */
     private fun zap(step: Int) {
         val next = LiveQueue.move(step) ?: return
+        findViewById<PlayerView>(R.id.playerView).hideController()
         showBanner(next)
         handler.removeCallbacks(tuneNow)
         handler.postDelayed(tuneNow, ZAP_DELAY_MS)
@@ -213,6 +219,7 @@ class PlayerActivity : AppCompatActivity() {
         AppLog.i("PLAYER", "trocando de canal pela seta (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
         title = channel.name
         currentUrl = channel.url
+        findViewById<PlayerView>(R.id.playerView).hideController()
         player?.apply {
             setMediaItem(MediaItem.fromUri(channel.url))
             prepare()

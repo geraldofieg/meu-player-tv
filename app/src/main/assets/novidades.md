@@ -1,4 +1,7 @@
 ## Nova versão
+- Ao trocar de canal pelas setas, os botões de pause e avançar não aparecem mais sozinhos. Dá para trocar de novo na hora, sem esperar. Para ver os botões, aperte OK.
+
+## Versão 0.1.59 • 26/12/2026
 - A engrenagem do player agora abre os ajustes de Tela e legenda. O botão "Tela / Legenda" da barra saiu.
 - Se o filme tiver mais de um idioma de áudio, a engrenagem do player também oferece "Idioma do áudio".
 - Novo item "Novidades das versões" na engrenagem da tela principal, com este histórico.
