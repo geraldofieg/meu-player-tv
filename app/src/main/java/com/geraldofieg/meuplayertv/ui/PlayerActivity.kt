@@ -259,16 +259,61 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun resId(name: String): Int = resources.getIdentifier(name, "id", packageName)
 
+    /**
+     * A engrenagem do player abre os ajustes de tela e legenda (antes era um botão à parte, e a engrenagem
+     * só mudava a velocidade). Se o vídeo tiver mais de um idioma de áudio, ela oferece também a troca de áudio.
+     */
     private fun addSettingsButton() {
         val playerView = findViewById<PlayerView>(R.id.playerView)
-        val bar = playerView.findViewById<ViewGroup>(resId("exo_basic_controls")) ?: return
-        val button = Button(this).apply {
-            text = "Tela / Legenda"
-            textSize = 14f
-            isFocusable = true
-            setOnClickListener { openSettings() }
+        playerView.findViewById<View>(resId("exo_settings"))?.setOnClickListener { openGearMenu() }
+    }
+
+    private fun openGearMenu() {
+        val audios = audioOptions()
+        if (audios.size < 2) {
+            openSettings()
+            return
         }
-        bar.addView(button, 0)
+        AlertDialog.Builder(this)
+            .setTitle("Ajustes")
+            .setItems(arrayOf("Tela e legenda", "Idioma do áudio")) { _, which ->
+                if (which == 0) openSettings() else chooseAudio(audios)
+            }
+            .show()
+    }
+
+    private data class AudioOption(val label: String, val group: androidx.media3.common.TrackGroup, val track: Int, val selected: Boolean)
+
+    private fun audioOptions(): List<AudioOption> {
+        val tracks = player?.currentTracks ?: return emptyList()
+        val list = mutableListOf<AudioOption>()
+        tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.forEach { group ->
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val format = group.getTrackFormat(i)
+                val language = format.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("pt", "BR")) }
+                val label = listOfNotNull(format.label, language).distinct().joinToString(" • ").ifBlank { "Áudio ${list.size + 1}" }
+                list += AudioOption(label, group.mediaTrackGroup, i, group.isTrackSelected(i))
+            }
+        }
+        return list
+    }
+
+    private fun chooseAudio(options: List<AudioOption>) {
+        val current = options.indexOfFirst { it.selected }
+        AlertDialog.Builder(this)
+            .setTitle("Idioma do áudio")
+            .setSingleChoiceItems(options.map { it.label }.toTypedArray(), current) { dialog, which ->
+                val option = options[which]
+                player?.let { p ->
+                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                        .setOverrideForType(androidx.media3.common.TrackSelectionOverride(option.group, option.track))
+                        .build()
+                }
+                AppLog.i("PLAYER", "áudio trocado para ${option.label}")
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun applyScreenPrefs() {

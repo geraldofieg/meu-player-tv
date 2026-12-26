@@ -50,7 +50,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 
 ### Canal ao vivo
 
-Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. **OK** mostra os controles; com eles na tela, as setas andam pelos botões.
+Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. **OK** mostra os controles; com eles na tela, as setas andam pelos botões. Isso vale só para canais ao vivo: em filmes e séries as setas continuam voltando e adiantando o vídeo.
 
 ### Filme
 
@@ -71,7 +71,7 @@ A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à di
 
 ### Ajustes de tela e legenda
 
-Abra pela engrenagem, pelo botão **Tela / Legenda** na barra do player ou pela tecla **Menu** do controle. As mudanças valem na hora e ficam salvas.
+Abra pela engrenagem da tela principal, pela **engrenagem da barra do player** ou pela tecla **Menu** do controle. Se o vídeo tiver mais de um idioma de áudio, a engrenagem do player também oferece **Idioma do áudio**. As mudanças valem na hora e ficam salvas.
 
 | Ajuste | Opções |
 | --- | --- |
