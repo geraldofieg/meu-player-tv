@@ -1,4 +1,7 @@
 ## Nova versão
+- Depois de atualizar, o aviso mostra tudo o que mudou desde a versão que você tinha, não só a última.
+
+## Versão 0.1.85 • 26/12/2026
 - No celular, o app agora abre sempre deitado.
 
 ## Versão 0.1.81 • 26/12/2026

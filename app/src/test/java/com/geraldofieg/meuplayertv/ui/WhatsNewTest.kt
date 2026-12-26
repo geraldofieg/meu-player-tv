@@ -22,4 +22,13 @@ class WhatsNewTest {
         assertEquals("Versão x (instalada)", list.first().title)
         list.forEach { assertTrue("seção sem itens: ${it.title}", it.items.isNotEmpty()) }
     }
+
+    @Test
+    fun `junta tudo o que a pessoa ainda nao viu`() {
+        val list = WhatsNew.parse("## Nova versão\n- a\n\n## Versão 0.1.8 • 01/01\n- b\n\n## Versão 0.1.5 • 01/01\n- c\n", "0.1.9")
+        assertEquals(3, WhatsNew.unseen(list, 4).size)
+        assertEquals(2, WhatsNew.unseen(list, 5).size)
+        assertEquals(1, WhatsNew.unseen(list, 8).size)
+        assertEquals(1, WhatsNew.unseen(list, -1).size)
+    }
 }

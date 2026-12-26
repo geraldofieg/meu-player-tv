@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.2.0';
-var NEWS = 'Versão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var VERSION = '1.3.0';
+var NEWS = 'Versão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -121,6 +121,7 @@ function load() {
     S.loading = false; S.catalog = c;
     Log.add('CATALOGO', 'pronto em ' + Math.round((Date.now() - started) / 1000) + 's: ao vivo ' + c.live.items.length + ', filmes ' + c.movies.items.length + ', séries ' + c.series.items.length);
     goToStart();
+    showNewsIfUpdated();
   }
   function fail(m) { S.loading = false; Log.add('CATALOGO', 'falha ao carregar: ' + m); $('status').textContent = m + ' (abra ⚙ para conferir a fonte)'; }
   if (p.type === 'xtream') Xtream.catalog(p, ok, fail); else httpText(p.m3u, function (t) { ok(M3U.parse(t)); }, fail);
@@ -197,6 +198,29 @@ function openSetup() {
   }
   show(1);
 }
+function showNews(title, text) {
+  openModal('<h2>' + esc(title) + '</h2><pre>' + esc(text) + '</pre>' + btn('ok', 'Fechar (▲ ▼ rolam o texto)'), { ok: closeModal }, { keys: function (k) {
+    if (k !== KEY.UP && k !== KEY.DOWN) return false;
+    $('modal').querySelector('pre').scrollTop += k === KEY.DOWN ? 300 : -300;
+    return true;
+  } });
+}
+function versionNumber(v) { var p = v.split('.'); return p[0] * 1000000 + p[1] * 1000 + (+p[2]); }
+/* Seções das novidades mais novas do que a última versão vista. */
+function unseenNews(text, seen) {
+  return text.split('\n\n').filter(function (block) {
+    var m = block.match(/^Versão (\d+\.\d+\.\d+)/);
+    return m && versionNumber(m[1]) > versionNumber(seen);
+  }).join('\n\n');
+}
+/* Uma vez depois de atualizar. Quem já usava antes deste registro tinha a 1.2.0. */
+function showNewsIfUpdated() {
+  if (modal || Player.active()) return;
+  var seen = Store.get('newsseen', Store.get('profile', null) ? '1.2.0' : VERSION);
+  Store.set('newsseen', VERSION);
+  var text = unseenNews(NEWS, seen);
+  if (text) showNews('O que há de novo', text);
+}
 function checkUpdate() {
   toast('Procurando atualização...');
   httpText(window.REMOTE_URL + 'version.json?t=' + Date.now(), function (raw) {
@@ -214,7 +238,7 @@ function openMenu() {
   if (canRestore) h += btn('restore', 'Restaurar favoritos do Geraldo (25 canais)');
   openModal(h, {
     screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync,
-    news: function () { openModal('<h2>Novidades</h2><pre>' + esc(NEWS) + '</pre>' + btn('ok', 'Fechar'), { ok: closeModal }); },
+    news: function () { showNews('Novidades das versões', NEWS); },
     reload: function () { closeModal(); load(); },
     update: function () { closeModal(); checkUpdate(); },
     restore: function () {
@@ -530,6 +554,6 @@ window.startApp = function () {
   applyMargin();
   S.profile = Store.get('profile', null);
   paint();
-  if (S.profile) load(); else openSetup();
+  if (S.profile) load(); else { Store.set('newsseen', VERSION); openSetup(); }
   syncNow();
 };
