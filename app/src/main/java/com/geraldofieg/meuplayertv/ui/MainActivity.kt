@@ -26,8 +26,10 @@ import com.geraldofieg.meuplayertv.model.EpgEntry
 import com.geraldofieg.meuplayertv.model.SourceType
 import com.geraldofieg.meuplayertv.model.Profile
 import com.geraldofieg.meuplayertv.model.TvContent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -37,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private val selectedCategory = mutableMapOf<Tab, String>()
     private val repository = ContentRepository()
     private var searchQuery = ""
+    private var searchJob: Job? = null
+    /** Nomes já sem acento e em minúsculas, por aba. Calculado uma vez, fora da tela principal. */
+    private val searchIndex = mutableMapOf<Tab, Map<String, String>>()
     private val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val searchRunnable = Runnable { renderItems() }
     private val epgCache = mutableMapOf<String, CachedEpg>()
@@ -158,6 +163,8 @@ class MainActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadedProfile = profile
         catalog = null
+        searchIndex.clear()
+        searchJob?.cancel()
         epgCache.clear()
         epgInFlight.clear()
         findViewById<TextView>(R.id.sourceTitle).text = profile.name
@@ -231,22 +238,45 @@ class MainActivity : AppCompatActivity() {
         val all = itemsOf(currentCatalog, tab)
         val key = selectedCategory[tab] ?: KEY_ALL
         val query = normalize(searchQuery)
+        searchJob?.cancel()
+
+        if (query.isNotEmpty()) {
+            // A busca roda em segundo plano para não travar a tela (são milhares de títulos).
+            val tabAtStart = tab
+            searchJob = lifecycleScope.launch {
+                val index = searchIndex[tabAtStart] ?: withContext(Dispatchers.Default) {
+                    HashMap<String, String>(all.size * 2).also { map ->
+                        all.forEach { map[it.id] = normalize(it.name) }
+                    }
+                }.also { searchIndex[tabAtStart] = it }
+                val found = withContext(Dispatchers.Default) {
+                    all.filter { index[it.id]?.contains(query) == true }
+                }
+                if (tab == tabAtStart && normalize(searchQuery) == query) {
+                    showItems(found, "Busca: \"${searchQuery.trim()}\"", favoriteIds)
+                }
+            }
+            return
+        }
+
         val items = when {
-            query.isNotEmpty() -> all.filter { normalize(it.name).contains(query) }
             key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
             key == KEY_ALL -> all
             else -> all.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
         }
+        val categoryLabel = when {
+            key == KEY_FAVORITES -> "Favoritos"
+            key == KEY_ALL -> "Todos"
+            else -> key.removePrefix(CATEGORY_PREFIX)
+        }
+        showItems(items, categoryLabel, favoriteIds)
+    }
+
+    private fun showItems(items: List<TvContent>, categoryLabel: String, favoriteIds: Set<String>) {
         val label = when (tab) {
             Tab.LIVE -> "Ao vivo"
             Tab.MOVIES -> "Filmes"
             Tab.SERIES -> "Séries"
-        }
-        val categoryLabel = when {
-            query.isNotEmpty() -> "Busca: \"${searchQuery.trim()}\""
-            key == KEY_FAVORITES -> "Favoritos"
-            key == KEY_ALL -> "Todos"
-            else -> key.removePrefix(CATEGORY_PREFIX)
         }
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "$label • $categoryLabel • ${items.size} itens"
@@ -315,7 +345,7 @@ class MainActivity : AppCompatActivity() {
     /** Sem acentos e em minúsculas, para "acao" achar "AÇÃO". */
     private fun normalize(text: String): String =
         java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
+            .replace(ACCENTS, "")
             .lowercase()
 
     private enum class Tab { LIVE, MOVIES, SERIES }
@@ -327,5 +357,6 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_ALL = "todos"
         private const val CATEGORY_PREFIX = "cat:"
         private const val POSTER_COLUMNS = 5
+        private val ACCENTS = Regex("\\p{M}+")
     }
 }
