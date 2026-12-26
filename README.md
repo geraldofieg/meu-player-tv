@@ -38,7 +38,8 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 ### Tela principal
 
 - Linha de cima: **Ao vivo | Filmes | Séries | Buscar | engrenagem**.
-- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte** e **Procurar atualização**.
+- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte**, **Novidades das versões** e **Procurar atualização**.
+- **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app mostra uma vez o que mudou. O texto fica em `app/src/main/assets/novidades.md`.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
 - **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.

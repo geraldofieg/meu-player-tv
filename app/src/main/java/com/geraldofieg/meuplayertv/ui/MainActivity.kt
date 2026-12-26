@@ -283,6 +283,10 @@ class MainActivity : AppCompatActivity() {
                 restoreGeraldoFavorites()
             }
         }
+        view.findViewById<Button>(R.id.menuNews).setOnClickListener {
+            dialog.dismiss()
+            WhatsNew.showAll(this)
+        }
         view.findViewById<Button>(R.id.menuUpdate).apply {
             text = "Procurar atualização (versão ${AppUpdate.installedName(this@MainActivity)})"
             setOnClickListener {
@@ -341,6 +345,7 @@ class MainActivity : AppCompatActivity() {
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
                     render()
                     focusFirstItemSoon()
+                    WhatsNew.showIfUpdated(this@MainActivity)
                 }
                 .onFailure { throwable ->
                     AppLog.e("CATALOGO", "falha ao carregar: ${throwable.javaClass.simpleName}: ${throwable.message}")

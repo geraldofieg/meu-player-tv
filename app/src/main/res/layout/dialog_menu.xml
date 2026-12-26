@@ -44,6 +44,13 @@
         android:text="Restaurar favoritos do Geraldo (25 canais)" />
 
     <Button
+        android:id="@+id/menuNews"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Novidades das versões" />
+
+    <Button
         android:id="@+id/menuUpdate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

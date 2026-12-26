@@ -1,0 +1,25 @@
+## Nova versão
+- A engrenagem do player agora abre os ajustes de Tela e legenda. O botão "Tela / Legenda" da barra saiu.
+- Se o filme tiver mais de um idioma de áudio, a engrenagem do player também oferece "Idioma do áudio".
+- Novo item "Novidades das versões" na engrenagem da tela principal, com este histórico.
+- Depois de cada atualização, o app mostra uma vez o que mudou.
+
+## Versão 0.1.55 • 26/12/2026
+- Barrinha de rolagem à direita das listas, para saber em que altura você está.
+- Ao voltar de um canal, filme ou série, o item que estava sendo assistido já volta selecionado.
+- Canais ao vivo: ▲ ◀ vão para o canal de cima e ▼ ▶ para o de baixo, sem sair do canal. Em filmes e séries as setas continuam voltando e adiantando o vídeo.
+
+## Versão 0.1.53 • 26/12/2026
+- O app avisa quando sai versão nova e atualiza por cima, sem perder favoritos, login e posição dos filmes.
+- Engrenagem → "Procurar atualização" para procurar na hora.
+- ▼ no último canal volta para o primeiro do mesmo grupo.
+- O app sempre começa em Ao vivo → Favoritos.
+- Engrenagem → "Restaurar favoritos do Geraldo".
+
+## Versões anteriores (0.1.0)
+- Login por Xtream Codes ou lista M3U.
+- Abas Ao vivo, Filmes e Séries, com categorias, busca e favoritos.
+- Programação dos canais (agora e depois).
+- Ficha do filme com sinopse e trailer, que toca dentro do app.
+- Continuar assistindo de onde parou.
+- Ajustes de tela e legenda, e log de diagnóstico.
