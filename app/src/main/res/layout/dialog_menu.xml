@@ -34,4 +34,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="Configurar fonte (servidor, usuário, senha)" />
+
+    <Button
+        android:id="@+id/menuUpdate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Procurar atualização" />
 </LinearLayout>

@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Número da versão: o robô do GitHub passa o número da execução, que só aumenta.
+val appVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
+
+// Lacre fixo do app (assinatura). O arquivo fica no repositório, trancado com senha forte;
+// a senha fica só no segredo ANDROID_KEYSTORE_PASSWORD do GitHub. Sem a senha, usa a chave de teste.
+val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty()
+val keystoreFile = file("signing/meu-player-tv.p12")
+
 android {
     namespace = "com.geraldofieg.meuplayertv"
     compileSdk = 35
@@ -11,13 +19,28 @@ android {
         applicationId = "com.geraldofieg.meuplayertv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = "0.1.$appVersionCode"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystorePassword.isNotBlank() && keystoreFile.exists()) {
+            create("fixo") {
+                storeFile = keystoreFile
+                storePassword = keystorePassword
+                keyAlias = "meuplayertv"
+                keyPassword = keystorePassword
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("fixo")?.let { signingConfig = it }
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(

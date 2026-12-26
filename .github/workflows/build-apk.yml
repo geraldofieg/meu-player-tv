@@ -33,14 +33,26 @@ jobs:
       - name: Instalar plataforma Android
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Preservar assinatura de teste
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: meu-player-tv-debug-key-v1
-
       - name: Testar e compilar
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+
+      # Só publica APK com o lacre fixo; com outro lacre a TV recusaria instalar por cima.
+      - name: Conferir lacre fixo
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          fingerprint=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk \
+            | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "Lacre do APK: $fingerprint"
+          if [ "$fingerprint" != "$EXPECTED" ]; then
+            echo "::error::APK sem o lacre fixo. Confira o segredo ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+        env:
+          EXPECTED: 31e6e2c80219eac32b1f7e893cacbbad4c93c2160cceff434ffe7783a231ba98
 
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
@@ -69,6 +81,10 @@ jobs:
         run: |
           set -euo pipefail
           mv release-files/app-debug.apk release-files/meu-player-tv-v0.1.0.apk
+          version_code='${{ github.run_number }}'
+          version_name="0.1.$version_code"
+          apk_url="https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.0/meu-player-tv-v0.1.0.apk"
+          printf '{"versionCode":%s,"versionName":"%s","apk":"%s"}\n' "$version_code" "$version_name" "$apk_url" > release-files/version.json
           release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '.[] | select(.tag_name == "v0.1.0") | .id' | head -1)
           if [ -z "$release_id" ]; then
@@ -77,21 +93,28 @@ jobs:
               -f name='Meu Player TV 0.1.0' -F draft=true \
               --jq '.id')
           fi
-          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
-            --jq '.[] | select(.name == "meu-player-tv-v0.1.0.apk") | .id' | head -1)
-          if [ -n "$asset_id" ]; then
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" >/dev/null
-          fi
-          gh api --method POST \
-            -H 'Content-Type: application/vnd.android.package-archive' \
-            --input release-files/meu-player-tv-v0.1.0.apk \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=meu-player-tv-v0.1.0.apk" >/dev/null
+          # Mesmo nome de arquivo sempre: o link e o código do Downloader não mudam.
+          # O APK sobe primeiro; o version.json por último, para o app só ver a versão nova quando o APK já estiver lá.
+          upload() {
+            local file="$1" name="$2" type="$3" asset_id
+            asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+              --jq ".[] | select(.name == \"$name\") | .id" | head -1)
+            if [ -n "$asset_id" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" >/dev/null
+            fi
+            gh api --method POST -H "Content-Type: $type" --input "$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$name" >/dev/null
+          }
+          upload release-files/meu-player-tv-v0.1.0.apk meu-player-tv-v0.1.0.apk application/vnd.android.package-archive
+          upload release-files/version.json version.json application/json
           release_url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH \
             -f name='Meu Player TV 0.1.0' \
             -f body="Link para copiar e colar no go.aftvnews.com (gerar código do Downloader):
 
           https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.0/meu-player-tv-v0.1.0.apk
 
-          APK de teste para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado." \
+          Versão $version_name. O app avisa sozinho quando sai versão nova.
+
+          APK para Fire TV. Suporta M3U/M3U8 e Xtream Codes, com abas Ao vivo, Filmes, Séries e Favoritos. Use apenas conteúdo próprio ou autorizado." \
             -F draft=false --jq '.html_url')
-          echo "APK publicado: $release_url" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK $version_name publicado: $release_url" >> "$GITHUB_STEP_SUMMARY"

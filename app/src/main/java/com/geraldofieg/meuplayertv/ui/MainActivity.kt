@@ -28,6 +28,8 @@ import com.geraldofieg.meuplayertv.model.EpgEntry
 import com.geraldofieg.meuplayertv.model.SourceType
 import com.geraldofieg.meuplayertv.model.Profile
 import com.geraldofieg.meuplayertv.model.TvContent
+import com.geraldofieg.meuplayertv.update.AppUpdate
+import com.geraldofieg.meuplayertv.update.UpdateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -77,6 +79,14 @@ class MainActivity : AppCompatActivity() {
     private var loadJob: Job? = null
     private var tab = Tab.LIVE
     private var openedSetupWithoutProfile = false
+    private val updates by lazy { UpdateFlow(this) }
+    private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val updateTick = object : Runnable {
+        override fun run() {
+            updates.onResume()
+            updateHandler.postDelayed(this, AppUpdate.CHECK_INTERVAL_MS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -155,6 +165,14 @@ class MainActivity : AppCompatActivity() {
         }
         openedSetupWithoutProfile = false
         if (profile != loadedProfile || catalog == null) load(profile) else render()
+        // Procura versão nova ao abrir e a cada 6 horas, só nesta tela (nunca no meio de um vídeo).
+        updateHandler.removeCallbacks(updateTick)
+        updateHandler.post(updateTick)
+    }
+
+    override fun onPause() {
+        updateHandler.removeCallbacks(updateTick)
+        super.onPause()
     }
 
     /** Engrenagem: reúne o que é usado raramente (ajustes de tela, log e configurar fonte). */
@@ -178,6 +196,14 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<Button>(R.id.menuSource2).setOnClickListener {
             dialog.dismiss()
             openSetup()
+        }
+        view.findViewById<Button>(R.id.menuUpdate).apply {
+            text = "Procurar atualização (versão ${AppUpdate.installedName(this@MainActivity)})"
+            setOnClickListener {
+                dialog.dismiss()
+                Toast.makeText(this@MainActivity, "Procurando versão nova…", Toast.LENGTH_SHORT).show()
+                updates.check(manual = true)
+            }
         }
         dialog.show()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.55f).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)

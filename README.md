@@ -20,6 +20,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick** que reproduz listas de IPTV aut
 | Ajustes de tela | Margem de segurança, proporção do vídeo, tamanho da imagem |
 | Legenda | Seis estilos de cor/contorno/faixa e quatro tamanhos |
 | Diagnóstico | Log salvo no aparelho e vigia de travamentos |
+| Atualização | Avisa quando sai versão nova (ao abrir e a cada 6 horas), baixa e instala por cima, sem perder favoritos |
 
 ## Como usar
 
@@ -93,12 +94,18 @@ O APK fica na [release v0.1.0](https://github.com/geraldofieg/meu-player-tv/rele
 
 1. Instale o app **Downloader** no Fire Stick.
 2. Digite no Downloader o endereço de download do APK, ou um código curto gerado em [go.aftvnews.com](https://go.aftvnews.com) para esse endereço. O código aponta para o endereço do arquivo, que não muda entre versões.
-3. Baixe e instale. Versões novas entram por cima da anterior e mantêm login, favoritos e posição dos filmes.
-4. Se aparecer **App não instalado**, desinstale o app antigo e instale de novo. Será preciso digitar usuário e senha outra vez.
+3. Baixe e instale.
+4. Se aparecer **App não instalado**, desinstale o app antigo e instale de novo. Será preciso digitar usuário e senha outra vez. Isso acontece uma única vez, ao sair das versões antigas (sem lacre fixo) para a primeira com lacre fixo.
+
+### Atualizações
+
+O app confere o arquivo `version.json` da release ao abrir e a cada 6 horas, só na tela principal. Se houver versão nova, pergunta **Atualizar agora / Depois**. Em "Atualizar agora", baixa o APK e abre o instalador do Fire TV. Na primeira vez, o Fire TV pede para liberar **Instalar apps desconhecidos** para o Meu Player TV. A versão nova entra por cima e mantém login, favoritos e posição dos filmes. Também dá para procurar na mão: engrenagem → **Procurar atualização**.
+
+O número da versão (`0.1.N`) é o número da execução do robô no GitHub. O nome do arquivo e o endereço do APK nunca mudam.
 
 A release e o código de download só funcionam enquanto o repositório estiver **público**. Se ele virar privado, o Downloader deixa de conseguir baixar o arquivo.
 
-O app não foi publicado na Amazon Appstore. O APK é de teste (`debug`), assinado com a chave de teste que o GitHub Actions guarda em cache.
+O app não foi publicado na Amazon Appstore. O APK é do tipo `debug`, assinado com o **lacre fixo** `app/signing/meu-player-tv.p12`. O arquivo fica no repositório trancado por senha forte, e a senha fica só no segredo `ANDROID_KEYSTORE_PASSWORD` do GitHub. Sem esse segredo o robô não publica (ele confere o lacre antes). Se o lacre mudar, nenhuma versão nova instala por cima e os favoritos se perdem na reinstalação: não troque esse arquivo.
 
 ## Como o app é montado
 
@@ -120,6 +127,7 @@ O app não foi publicado na Amazon Appstore. O APK é de teste (`debug`), assina
 | `ui/ScreenSettingsDialog.kt`, `settings/` | Janela de ajustes, preferências e margem de segurança |
 | `ui/SetupActivity.kt` | Configuração da fonte |
 | `ui/LogActivity.kt`, `debug/` | Tela de log, gravação em arquivo e vigia de travamento |
+| `update/` | Procura versão nova, baixa e abre o instalador |
 | `MeuPlayerApp.kt` | Inicia o log, registra erros fatais e aplica a margem de segurança nas telas |
 
 Principais bibliotecas: Media3/ExoPlayer, OkHttp, Coil (imagens), RecyclerView e Kotlin Coroutines.
