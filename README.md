@@ -11,9 +11,9 @@ O app existe em **duas versões**, e **toda alteração no aplicativo tem que se
 | Versão | Pasta | Onde roda | Como a atualização chega |
 | --- | --- | --- | --- |
 | APK (Android) | `app/` | Fire Stick e celular | Publicar pelo workflow **Compilar APK** (`workflow_dispatch`); o app avisa e instala |
-| Tizen | `tizen/` | TV Samsung | Gerar o `MeuPlayerTV.wgt` e instalar pelo celular com o Apps2Samsung |
+| Tizen | `tizen/` | TV Samsung | Automática: a TV baixa da `main` ao abrir (ver `tizen/README.md`). Reinstalar só se mudar `config.xml`, `index.html`, `boot.js` ou o ícone |
 
-Antes de encerrar uma mudança: alterar `app/` **e** `tizen/`, anotar as novidades nas duas (`app/src/main/assets/novidades.md` e `NEWS`/`VERSION` em `tizen/app.js`, além de `version` em `tizen/config.xml`), publicar o APK e gerar o instalador Tizen. Se algo não puder ser feito em uma das versões, avisar o Geraldo e anotar em `tizen/README.md`.
+Antes de encerrar uma mudança: alterar `app/` **e** `tizen/`, anotar as novidades nas duas (`app/src/main/assets/novidades.md` e `NEWS`/`VERSION` em `tizen/app.js`, além de `version` em `tizen/config.xml`), publicar o APK e fazer o merge na `main` (que já entrega a versão Tizen). Se algo não puder ser feito em uma das versões, avisar o Geraldo e anotar em `tizen/README.md`.
 
 ## Sincronização de favoritos (recurso particular)
 
