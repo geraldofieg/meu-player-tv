@@ -15,6 +15,8 @@ import com.geraldofieg.meuplayertv.ui.PlayerActivity
 import com.geraldofieg.meuplayertv.ui.TrailerActivity
 
 class MeuPlayerApp : Application() {
+    private var startedScreens = 0
+
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
@@ -40,9 +42,18 @@ class MeuPlayerApp : Application() {
                 if (a !is PlayerActivity && a !is TrailerActivity) SafeArea.apply(a, ScreenPrefs(a).safeMargin)
             }
             override fun onActivityDestroyed(a: Activity) = AppLog.i("TELA", "${a.javaClass.simpleName} fechada")
-            override fun onActivityStarted(a: Activity) = Unit
+            override fun onActivityStarted(a: Activity) {
+                startedScreens++
+            }
             override fun onActivityPaused(a: Activity) = Unit
-            override fun onActivityStopped(a: Activity) = Unit
+            override fun onActivityStopped(a: Activity) {
+                startedScreens--
+                if (startedScreens <= 0) {
+                    startedScreens = 0
+                    cameFromBackground = true
+                    AppLog.i("APP", "app foi para segundo plano")
+                }
+            }
             override fun onActivitySaveInstanceState(a: Activity, s: Bundle) = Unit
         })
     }
@@ -84,5 +95,11 @@ class MeuPlayerApp : Application() {
             }
             exits.maxOfOrNull { it.timestamp }?.let { prefs.edit().putLong("last_exit_ts", it).apply() }
         }
+    }
+
+    companion object {
+        /** Verdadeiro quando o app saiu da tela (TV desligada, botão Home) e voltou; a tela principal recomeça do início. */
+        @Volatile
+        var cameFromBackground = false
     }
 }

@@ -38,6 +38,7 @@
         <activity android:name=".ui.SetupActivity" android:exported="false" />
         <activity
             android:name=".ui.MainActivity"
+            android:clearTaskOnLaunch="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

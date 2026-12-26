@@ -38,10 +38,13 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 ### Tela principal
 
 - Linha de cima: **Ao vivo | Filmes | Séries | Buscar | engrenagem**.
-- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico** e **Configurar fonte**.
+- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte** e **Procurar atualização**.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
 - **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.
+- O app sempre começa em **Ao vivo → Favoritos**, com o primeiro canal selecionado: ao abrir, ao ligar a TV e ao voltar pelo botão Home.
+- Na lista, **▼ no último item volta para o primeiro** do mesmo grupo. Segurando ▼, a lista para no último. Para trocar de grupo, use a seta para a esquerda.
+- Engrenagem → **Restaurar favoritos do Geraldo (25 canais)**: recoloca os favoritos de Ao vivo da versão antiga, procurando pelo nome do canal. Soma aos favoritos que já existem e some do menu depois de usado.
 
 ### Filme
 

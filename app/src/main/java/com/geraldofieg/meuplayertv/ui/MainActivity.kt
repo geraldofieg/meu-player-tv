@@ -2,6 +2,7 @@ package com.geraldofieg.meuplayertv.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
@@ -151,6 +152,58 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Ao ligar a TV ou voltar pelo botão Home: sempre Ao vivo, no grupo Favoritos.
+        if (com.geraldofieg.meuplayertv.MeuPlayerApp.cameFromBackground) {
+            com.geraldofieg.meuplayertv.MeuPlayerApp.cameFromBackground = false
+            goToStart()
+        }
+    }
+
+    /** Volta para Ao vivo → Favoritos (ou o grupo padrão, se ainda não houver favoritos). */
+    private fun goToStart() {
+        AppLog.i("TELA", "recomeçando em Ao vivo → Favoritos")
+        tab = Tab.LIVE
+        selectedCategory.clear()
+        if (searchQuery.isNotEmpty()) {
+            searchQuery = ""
+            searchHandler.removeCallbacks(searchRunnable)
+            findViewById<EditText>(R.id.searchInput).text?.clear()
+        }
+        if (catalog != null) render()
+        focusFirstItemSoon()
+    }
+
+    private fun focusFirstItemSoon() {
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        list.postDelayed({ list.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }, 150)
+    }
+
+    /** Na lista de itens, ▼ no último volta para o primeiro do mesmo grupo, em vez de pular para outro lugar. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            val list = findViewById<RecyclerView>(R.id.contentList)
+            val focused = currentFocus
+            val child = focused?.let { list.findContainingItemView(it) }
+            val count = adapter.itemCount
+            if (child != null && count > 0) {
+                val position = list.getChildAdapterPosition(child)
+                val columns = (list.layoutManager as? GridLayoutManager)?.spanCount ?: 1
+                val lastRowStart = ((count - 1) / columns) * columns
+                if (position != RecyclerView.NO_POSITION && position >= lastRowStart) {
+                    // Segurando o botão, para no último; um novo toque volta ao início.
+                    if (event.repeatCount == 0) {
+                        list.scrollToPosition(0)
+                        focusFirstItemSoon()
+                    }
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onResume() {
         super.onResume()
         val profile = SecureProfileStore(this).load()
@@ -197,6 +250,14 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
             openSetup()
         }
+        view.findViewById<Button>(R.id.menuRestoreFavorites).apply {
+            val restored = getSharedPreferences("favorites", MODE_PRIVATE).getBoolean(GeraldoFavorites.DONE_KEY, false)
+            visibility = if (!restored && catalog != null) View.VISIBLE else View.GONE
+            setOnClickListener {
+                dialog.dismiss()
+                restoreGeraldoFavorites()
+            }
+        }
         view.findViewById<Button>(R.id.menuUpdate).apply {
             text = "Procurar atualização (versão ${AppUpdate.installedName(this@MainActivity)})"
             setOnClickListener {
@@ -208,6 +269,21 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.55f).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         view.findViewById<Button>(R.id.menuScreen).requestFocus()
+    }
+
+    /** Coloca de volta os canais favoritos que o Geraldo tinha na versão antiga (procura pelo nome). */
+    private fun restoreGeraldoFavorites() {
+        val live = catalog?.live ?: return
+        val (ids, missing) = GeraldoFavorites.match(live.map { it.id to it.name })
+        val added = favorites.addAll(ids)
+        getSharedPreferences("favorites", MODE_PRIVATE).edit().putBoolean(GeraldoFavorites.DONE_KEY, true).apply()
+        AppLog.i("FAVORITOS", "restaurados ${ids.size} de ${GeraldoFavorites.NAMES.size} (novos $added); não achados: ${missing.joinToString()}")
+        val text = buildString {
+            append("${ids.size} de ${GeraldoFavorites.NAMES.size} canais nos favoritos.")
+            if (missing.isNotEmpty()) append(" Não achei: ${missing.joinToString()}.")
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        goToStart()
     }
 
     private fun openSetup() {
@@ -239,6 +315,7 @@ class MainActivity : AppCompatActivity() {
                     catalog = it
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
                     render()
+                    focusFirstItemSoon()
                 }
                 .onFailure { throwable ->
                     AppLog.e("CATALOGO", "falha ao carregar: ${throwable.javaClass.simpleName}: ${throwable.message}")
@@ -288,6 +365,7 @@ class MainActivity : AppCompatActivity() {
         }
         val remembered = selectedCategory[tab]?.takeIf { key -> entries.any { it.key == key } }
         val key = remembered ?: when {
+            tab == Tab.LIVE && favoriteCount > 0 -> KEY_FAVORITES
             continueCount > 0 -> KEY_CONTINUE
             favoriteCount > 0 -> KEY_FAVORITES
             else -> entries.getOrNull(2)?.key ?: KEY_ALL
