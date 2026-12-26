@@ -22,6 +22,16 @@
         <item name="android:stateListAnimator">@null</item>
     </style>
 
+    <!-- Abas do topo: mais baixas para sobrar espaço para a lista. -->
+    <style name="TabButton" parent="Widget.MeuPlayerTV.Button">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
     <style name="SettingsRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

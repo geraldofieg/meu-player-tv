@@ -114,18 +114,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.liveButton).setOnClickListener { select(Tab.LIVE) }
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
-        findViewById<Button>(R.id.settingsButton).setOnClickListener { openSetup() }
-        findViewById<Button>(R.id.screenButton).setOnClickListener {
-            ScreenSettingsDialog(this) {
-                com.geraldofieg.meuplayertv.settings.SafeArea.apply(
-                    this,
-                    com.geraldofieg.meuplayertv.settings.ScreenPrefs(this).safeMargin,
-                )
-            }.show()
-        }
-        findViewById<Button>(R.id.logButton).setOnClickListener {
-            startActivity(Intent(this, LogActivity::class.java))
-        }
+        findViewById<View>(R.id.menuButton).setOnClickListener { showMenu() }
 
         val search = findViewById<EditText>(R.id.searchInput)
         search.addTextChangedListener(object : TextWatcher {
@@ -168,6 +157,33 @@ class MainActivity : AppCompatActivity() {
         if (profile != loadedProfile || catalog == null) load(profile) else render()
     }
 
+    /** Engrenagem: reúne o que é usado raramente (ajustes de tela, log e configurar fonte). */
+    private fun showMenu() {
+        val view = layoutInflater.inflate(R.layout.dialog_menu, null)
+        view.findViewById<TextView>(R.id.menuSource).text = "Fonte: ${loadedProfile?.name.orEmpty()}"
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this).setView(view).create()
+        view.findViewById<Button>(R.id.menuScreen).setOnClickListener {
+            dialog.dismiss()
+            ScreenSettingsDialog(this) {
+                com.geraldofieg.meuplayertv.settings.SafeArea.apply(
+                    this,
+                    com.geraldofieg.meuplayertv.settings.ScreenPrefs(this).safeMargin,
+                )
+            }.show()
+        }
+        view.findViewById<Button>(R.id.menuLog).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this, LogActivity::class.java))
+        }
+        view.findViewById<Button>(R.id.menuSource2).setOnClickListener {
+            dialog.dismiss()
+            openSetup()
+        }
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.55f).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        view.findViewById<Button>(R.id.menuScreen).requestFocus()
+    }
+
     private fun openSetup() {
         startActivity(Intent(this, SetupActivity::class.java))
     }
@@ -180,7 +196,6 @@ class MainActivity : AppCompatActivity() {
         searchJob?.cancel()
         epgCache.clear()
         epgInFlight.clear()
-        findViewById<TextView>(R.id.sourceTitle).text = profile.name
         findViewById<ProgressBar>(R.id.loading).visibility = View.VISIBLE
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "Carregando conteúdo…"
@@ -285,7 +300,7 @@ class MainActivity : AppCompatActivity() {
                         "${android.os.SystemClock.elapsedRealtime() - searchStarted}ms; ${AppLog.memory()}",
                 )
                 if (tab == tabAtStart && normalize(searchQuery) == query) {
-                    showItems(found, "Busca: \"${searchQuery.trim()}\"", favoriteIds)
+                    showItems(found, "Busca: \"${searchQuery.trim()}\"", favoriteIds, true)
                 }
             }
             return
@@ -303,10 +318,11 @@ class MainActivity : AppCompatActivity() {
             key == KEY_ALL -> "Todos"
             else -> key.removePrefix(CATEGORY_PREFIX)
         }
-        showItems(items, categoryLabel, favoriteIds)
+        // Dentro de Favoritos todos já são favoritos: a estrela só aparece nas outras listas.
+        showItems(items, categoryLabel, favoriteIds, key != KEY_FAVORITES)
     }
 
-    private fun showItems(items: List<TvContent>, categoryLabel: String, favoriteIds: Set<String>) {
+    private fun showItems(items: List<TvContent>, categoryLabel: String, favoriteIds: Set<String>, showStars: Boolean) {
         val label = when (tab) {
             Tab.LIVE -> "Ao vivo"
             Tab.MOVIES -> "Filmes"
@@ -315,6 +331,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "$label • $categoryLabel • ${items.size} itens"
         applyListStyle()
+        adapter.showFavoriteMark = showStars
         adapter.submit(items, favoriteIds)
         findViewById<RecyclerView>(R.id.contentList).scrollToPosition(0)
     }

@@ -33,6 +33,9 @@ class ContentAdapter(
     private var favoriteIds: Set<String> = emptySet()
     var epgProvider: EpgProvider? = null
 
+    /** Mostra a estrela nos itens favoritos. Fica desligada dentro da própria lista de Favoritos. */
+    var showFavoriteMark: Boolean = true
+
     /** true = grade de capas (filmes/séries); false = lista (canais/episódios). */
     var posterMode: Boolean = false
         set(value) {
@@ -67,7 +70,7 @@ class ContentAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = items[position]
-        val title = if (favoriteIds.contains(item.id)) "★ ${item.name}" else item.name
+        val title = if (showFavoriteMark && favoriteIds.contains(item.id)) "★ ${item.name}" else item.name
         when (holder) {
             is PosterHolder -> bindPoster(holder, item, title)
             is RowHolder -> bindRow(holder, item, title)

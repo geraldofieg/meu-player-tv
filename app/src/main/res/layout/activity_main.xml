@@ -5,63 +5,24 @@
     android:background="@color/background"
     android:orientation="vertical">
 
+    <!-- Uma linha só: abas, busca e engrenagem (Tela, Log e Configurar fonte ficam no menu). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="20dp">
-
-        <TextView
-            android:id="@+id/sourceTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/text_primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/screenButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:focusable="true"
-            android:text="Tela" />
-
-        <Button
-            android:id="@+id/logButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:focusable="true"
-            android:text="Log" />
-
-        <Button
-            android:id="@+id/settingsButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:focusable="true"
-            android:text="@string/settings" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:paddingHorizontal="20dp"
-        android:paddingTop="10dp">
+        android:paddingTop="8dp">
 
-        <Button android:id="@+id/liveButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:focusable="true" android:text="@string/live" />
-        <Button android:id="@+id/moviesButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:focusable="true" android:text="@string/movies" />
-        <Button android:id="@+id/seriesButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:focusable="true" android:text="@string/series" />
+        <Button android:id="@+id/liveButton" style="@style/TabButton" android:text="@string/live" />
+        <Button android:id="@+id/moviesButton" style="@style/TabButton" android:layout_marginStart="6dp" android:text="@string/movies" />
+        <Button android:id="@+id/seriesButton" style="@style/TabButton" android:layout_marginStart="6dp" android:text="@string/series" />
 
         <EditText
             android:id="@+id/searchInput"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="12dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:background="@drawable/tv_item_background"
@@ -72,21 +33,31 @@
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:maxLines="1"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp"
+            android:paddingHorizontal="10dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/menuButton"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:background="@drawable/button_background"
+            android:contentDescription="Configurações"
+            android:focusable="true"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@android:drawable/ic_menu_preferences" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/statusText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="28dp"
-        android:paddingTop="10dp"
+        android:paddingHorizontal="26dp"
+        android:paddingTop="4dp"
         android:textColor="@color/text_secondary"
-        android:textSize="16sp" />
+        android:textSize="13sp" />
 
     <ProgressBar
         android:id="@+id/loading"
@@ -107,10 +78,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:orientation="horizontal"
-        android:paddingStart="24dp">
+        android:paddingStart="20dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/categoryList"
@@ -118,7 +89,7 @@
             android:layout_height="match_parent"
             android:layout_weight="3"
             android:clipToPadding="false"
-            android:paddingBottom="20dp" />
+            android:paddingBottom="8dp" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/contentList"
@@ -126,15 +97,15 @@
             android:layout_height="match_parent"
             android:layout_weight="7"
             android:clipToPadding="false"
-            android:paddingBottom="20dp" />
+            android:paddingBottom="8dp" />
     </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="28dp"
-        android:paddingVertical="10dp"
+        android:paddingHorizontal="26dp"
+        android:paddingVertical="4dp"
         android:text="@string/favorite_hint"
         android:textColor="@color/text_secondary"
-        android:textSize="14sp" />
+        android:textSize="11sp" />
 </LinearLayout>
