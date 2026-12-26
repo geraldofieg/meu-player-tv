@@ -2,6 +2,10 @@ package com.geraldofieg.meuplayertv.ui
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +24,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.geraldofieg.meuplayertv.R
+import androidx.media3.common.C
+import com.geraldofieg.meuplayertv.data.Progress
+import com.geraldofieg.meuplayertv.data.ProgressStore
 import com.geraldofieg.meuplayertv.data.XtreamClient
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.settings.AspectOption
@@ -31,6 +38,21 @@ import com.geraldofieg.meuplayertv.settings.SubtitleEdge
 class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private val prefs by lazy { ScreenPrefs(this) }
+
+    // "Continuar de onde parou": só para filmes e episódios (itens com id); canais ao vivo não têm.
+    private val itemId by lazy { intent.getStringExtra(EXTRA_ID) }
+    private val parentId by lazy { intent.getStringExtra(EXTRA_PARENT_ID) }
+    private val progress by lazy { ProgressStore(this) }
+    private val handler = Handler(Looper.getMainLooper())
+    private var resumeAt = 0L
+    private var askedToResume = false
+    private var waitingForChoice = false
+    private val saver = object : Runnable {
+        override fun run() {
+            saveProgress()
+            handler.postDelayed(this, SAVE_EVERY_MS)
+        }
+    }
 
     private val sizeListener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: VideoSize) = applyAspect()
@@ -51,6 +73,22 @@ class PlayerActivity : AppCompatActivity() {
             finish()
             return
         }
+        if (waitingForChoice) return
+        val saved = itemId?.let { progress.get(it) }
+        if (!askedToResume && saved != null && ProgressStore.shouldResume(saved)) {
+            askedToResume = true
+            waitingForChoice = true
+            askToResume(saved) { startAt ->
+                waitingForChoice = false
+                resumeAt = startAt
+                startPlayback(url)
+            }
+            return
+        }
+        startPlayback(url)
+    }
+
+    private fun startPlayback(url: String) {
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
@@ -63,8 +101,15 @@ class PlayerActivity : AppCompatActivity() {
                         AppLog.e("PLAYER", "erro ao reproduzir: ${error.errorCodeName}: ${error.message}")
                         Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()
                     }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_ENDED) {
+                            itemId?.let { progress.clear(it) }
+                            resumeAt = 0L
+                        }
+                    }
                 })
-                builtPlayer.setMediaItem(MediaItem.fromUri(url))
+                builtPlayer.setMediaItem(MediaItem.fromUri(url), resumeAt)
                 builtPlayer.prepare()
                 builtPlayer.playWhenReady = true
             }
@@ -73,9 +118,53 @@ class PlayerActivity : AppCompatActivity() {
         // Adicionado depois do PlayerView, para a proporção escolhida valer sobre a automática.
         instance.addListener(sizeListener)
         applyScreenPrefs()
+        if (itemId != null) handler.postDelayed(saver, SAVE_EVERY_MS)
+    }
+
+    private fun askToResume(saved: Progress, onChoice: (Long) -> Unit) {
+        val view = layoutInflater.inflate(R.layout.dialog_resume, null)
+        val duration = if (saved.durationMs > 0) " de ${ProgressStore.format(saved.durationMs)}" else ""
+        view.findViewById<TextView>(R.id.resumeInfo).text = "Você parou em ${ProgressStore.format(saved.positionMs)}$duration."
+        val continueButton = view.findViewById<Button>(R.id.resumeContinue)
+        continueButton.text = "Continuar de ${ProgressStore.format(saved.positionMs)}"
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .setOnCancelListener { finish() }
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        continueButton.setOnClickListener {
+            dialog.dismiss()
+            AppLog.i("RETOMAR", "continuando de ${ProgressStore.format(saved.positionMs)}")
+            onChoice(saved.positionMs)
+        }
+        view.findViewById<Button>(R.id.resumeRestart).setOnClickListener {
+            dialog.dismiss()
+            itemId?.let { progress.clear(it) }
+            AppLog.i("RETOMAR", "começando do início")
+            onChoice(0L)
+        }
+        dialog.show()
+        val width = (resources.displayMetrics.widthPixels * 0.5f).toInt()
+        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        continueButton.requestFocus()
+    }
+
+    /** Guarda o ponto atual; se o filme está acabando, apaga o registro. */
+    private fun saveProgress() {
+        val id = itemId ?: return
+        val current = player ?: return
+        val position = current.currentPosition
+        val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+        when {
+            ProgressStore.isFinished(position, duration) -> progress.clear(id)
+            position >= ProgressStore.MIN_POSITION_MS -> progress.save(id, position, duration, parentId)
+        }
     }
 
     override fun onStop() {
+        handler.removeCallbacks(saver)
+        player?.let { resumeAt = it.currentPosition.coerceAtLeast(0) }
+        saveProgress()
         findViewById<PlayerView>(R.id.playerView).player = null
         player?.release()
         player = null
@@ -174,5 +263,10 @@ class PlayerActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_URL = "stream_url"
         const val EXTRA_NAME = "stream_name"
+        /** Id do filme ou episódio; sem ele (canal ao vivo) o app não guarda onde parou. */
+        const val EXTRA_ID = "stream_item_id"
+        /** Id da série, quando o item é um episódio. */
+        const val EXTRA_PARENT_ID = "stream_parent_id"
+        private const val SAVE_EVERY_MS = 10_000L
     }
 }

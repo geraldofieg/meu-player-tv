@@ -21,6 +21,7 @@ import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.ContentRepository
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
+import com.geraldofieg.meuplayertv.data.ProgressStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
 import com.geraldofieg.meuplayertv.model.ContentCatalog
 import com.geraldofieg.meuplayertv.model.EpgEntry
@@ -234,7 +235,9 @@ class MainActivity : AppCompatActivity() {
         val all = itemsOf(currentCatalog, tab)
         val counts = all.groupingBy { it.group }.eachCount()
         val favoriteCount = all.count { favoriteIds.contains(it.id) }
+        val continueCount = continueItems(all).size
         val entries = buildList {
+            if (continueCount > 0) add(CategoryEntry(KEY_CONTINUE, "▶ Continuar assistindo", continueCount))
             add(CategoryEntry(KEY_FAVORITES, "★ Favoritos", favoriteCount))
             add(CategoryEntry(KEY_ALL, "Todos", all.size))
             categoryOrderOf(currentCatalog, tab).forEach { name ->
@@ -243,8 +246,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val remembered = selectedCategory[tab]?.takeIf { key -> entries.any { it.key == key } }
-        val key = remembered
-            ?: if (favoriteCount > 0) KEY_FAVORITES else entries.getOrNull(2)?.key ?: KEY_ALL
+        val key = remembered ?: when {
+            continueCount > 0 -> KEY_CONTINUE
+            favoriteCount > 0 -> KEY_FAVORITES
+            else -> entries.getOrNull(2)?.key ?: KEY_ALL
+        }
         selectedCategory[tab] = key
         categoryAdapter.submit(entries, key)
         findViewById<RecyclerView>(R.id.categoryList).scrollToPosition(categoryAdapter.indexOf(key))
@@ -286,11 +292,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         val items = when {
+            key == KEY_CONTINUE -> continueItems(all)
             key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
             key == KEY_ALL -> all
             else -> all.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
         }
         val categoryLabel = when {
+            key == KEY_CONTINUE -> "Continuar assistindo"
             key == KEY_FAVORITES -> "Favoritos"
             key == KEY_ALL -> "Todos"
             else -> key.removePrefix(CATEGORY_PREFIX)
@@ -354,6 +362,8 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_URL, item.streamUrl)
             putExtra(PlayerActivity.EXTRA_NAME, item.name)
+            // Canais ao vivo não guardam posição; listas M3U com filmes e séries guardam.
+            if (item.kind != com.geraldofieg.meuplayertv.model.ContentKind.LIVE) putExtra(PlayerActivity.EXTRA_ID, item.id)
         })
     }
 
@@ -369,6 +379,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Filmes (ou séries, pelos episódios) que o usuário começou e não terminou, do mais recente para o mais antigo.
+     * Só existe em Filmes e Séries.
+     */
+    private fun continueItems(all: List<TvContent>): List<TvContent> {
+        if (tab == Tab.LIVE) return emptyList()
+        val lastSeen = HashMap<String, Long>()
+        ProgressStore(this).all().forEach { (id, p) ->
+            if (ProgressStore.shouldResume(p)) {
+                val key = p.parentId ?: id
+                lastSeen[key] = maxOf(lastSeen[key] ?: 0L, p.updatedAt)
+            }
+        }
+        if (lastSeen.isEmpty()) return emptyList()
+        return all.filter { lastSeen.containsKey(it.id) }.sortedByDescending { lastSeen[it.id] }
+    }
+
     /** Sem acentos e em minúsculas, para "acao" achar "AÇÃO". */
     private fun normalize(text: String): String =
         java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD)
@@ -380,6 +407,7 @@ class MainActivity : AppCompatActivity() {
     private data class CachedEpg(val listings: List<EpgEntry>, val validUntil: Long)
 
     companion object {
+        private const val KEY_CONTINUE = "continuar"
         private const val KEY_FAVORITES = "favoritos"
         private const val KEY_ALL = "todos"
         private const val CATEGORY_PREFIX = "cat:"

@@ -104,6 +104,8 @@ class SeriesActivity : AppCompatActivity() {
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_URL, item.streamUrl)
             putExtra(PlayerActivity.EXTRA_NAME, item.name)
+            putExtra(PlayerActivity.EXTRA_ID, item.id)
+            putExtra(PlayerActivity.EXTRA_PARENT_ID, intent.getStringExtra(EXTRA_ID))
         })
     }
 

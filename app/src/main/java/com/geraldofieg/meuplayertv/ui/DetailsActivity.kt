@@ -52,6 +52,7 @@ class DetailsActivity : AppCompatActivity() {
             startActivity(Intent(this, PlayerActivity::class.java).apply {
                 putExtra(PlayerActivity.EXTRA_URL, url)
                 putExtra(PlayerActivity.EXTRA_NAME, name)
+                putExtra(PlayerActivity.EXTRA_ID, itemId)
             })
         }
         playButton.requestFocus()
