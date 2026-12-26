@@ -38,6 +38,8 @@ class SetupActivity : AppCompatActivity() {
             val isM3u = typeM3u.isChecked
             m3uFields.visibility = if (isM3u) View.VISIBLE else View.GONE
             xtreamFields.visibility = if (isM3u) View.GONE else View.VISIBLE
+            // Ao escolher Xtream com o servidor em branco, já vem o endereço usado neste app. Dá para editar.
+            if (!isM3u && serverUrl.text.isNullOrBlank()) serverUrl.setText(DEFAULT_XTREAM_SERVER)
         }
 
         store.load()?.let { profile ->
@@ -75,6 +77,11 @@ class SetupActivity : AppCompatActivity() {
                     error.visibility = View.VISIBLE
                 }
         }
+    }
+
+    companion object {
+        /** Só o endereço do servidor. Usuário e senha nunca ficam no código. */
+        const val DEFAULT_XTREAM_SERVER = "http://livebr.in"
     }
 
     private fun validate(profile: Profile): String? {
