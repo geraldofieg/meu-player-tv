@@ -24,6 +24,9 @@ class ContentRepository(
         SourceType.XTREAM -> xtreamClient.loadCatalog(profile)
     }
 
+    suspend fun loadAccountInfo(profile: Profile): com.geraldofieg.meuplayertv.model.AccountInfo? =
+        if (profile.type == SourceType.XTREAM) xtreamClient.loadAccountInfo(profile) else null
+
     suspend fun loadSeriesDetails(profile: Profile, seriesId: Int) = xtreamClient.loadSeriesDetails(profile, seriesId)
 
     suspend fun loadMovieDetails(profile: Profile, vodId: Int): MediaDetails =

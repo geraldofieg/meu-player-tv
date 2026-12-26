@@ -1,4 +1,7 @@
 ## Nova versão
+- A engrenagem da tela inicial mostra quantos canais ao mesmo tempo a sua conta permite no servidor.
+
+## Versão 0.1.66 • 26/12/2026
 - Telinha no canto: num canal ao vivo, aperte Menu (≡) e o canal vai para uma telinha no canto, sem som, enquanto você troca de canal na tela cheia. Menu de novo traz ele de volta. Voltar fecha a telinha.
 - Se a telinha não funcionar no seu aparelho ou servidor, o app avisa e o Menu passa a voltar direto para o canal escolhido.
 - Os ajustes de tela e legenda saíram do botão Menu. Eles continuam nas engrenagens (da tela inicial e da barra do player).
