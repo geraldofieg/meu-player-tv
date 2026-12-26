@@ -1,4 +1,9 @@
 ## Nova versão
+- Telinha no canto: num canal ao vivo, aperte Menu (≡) e o canal vai para uma telinha no canto, sem som, enquanto você troca de canal na tela cheia. Menu de novo traz ele de volta. Voltar fecha a telinha.
+- Se a telinha não funcionar no seu aparelho ou servidor, o app avisa e o Menu passa a voltar direto para o canal escolhido.
+- Os ajustes de tela e legenda saíram do botão Menu. Eles continuam nas engrenagens (da tela inicial e da barra do player).
+
+## Versão 0.1.63 • 26/12/2026
 - Ao trocar de canal pelas setas, os botões de pause e avançar não aparecem mais sozinhos. Dá para trocar de novo na hora, sem esperar. Para ver os botões, aperte OK.
 
 ## Versão 0.1.59 • 26/12/2026

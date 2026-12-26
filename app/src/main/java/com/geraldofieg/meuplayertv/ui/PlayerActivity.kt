@@ -53,6 +53,18 @@ class PlayerActivity : AppCompatActivity() {
     private var banner: TextView? = null
     private val hideBanner = Runnable { banner?.visibility = View.GONE }
     private val tuneNow = Runnable { LiveQueue.current()?.let { tune(it) } }
+
+    // Telinha (PIP): o canal fixado continua passando no canto, sem som, enquanto a tela cheia troca de canal.
+    private var pinned: LiveChannel? = null
+    private var pip: ExoPlayer? = null
+    private var pipBox: android.widget.LinearLayout? = null
+    private var pipView: PlayerView? = null
+    private var pipLabel: TextView? = null
+    /** Dois canais ao mesmo tempo falharam nesta sessão: Menu só volta direto para o canal fixado (plano B). */
+    private var pipBlocked = false
+    private val backCloses = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closePip()
+    }
     private val saver = object : Runnable {
         override fun run() {
             saveProgress()
@@ -74,6 +86,7 @@ class PlayerActivity : AppCompatActivity() {
             // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
             findViewById<PlayerView>(R.id.playerView).controllerAutoShow = false
             addBanner()
+            onBackPressedDispatcher.addCallback(this, backCloses)
         }
     }
 
@@ -102,36 +115,55 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun startPlayback(url: String) {
         currentUrl = url
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
-            .setAllowCrossProtocolRedirects(true)
-        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
-        val instance = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(mediaSourceFactory)
-            .build().also { builtPlayer ->
-                builtPlayer.addListener(object : Player.Listener {
-                    override fun onPlayerError(error: PlaybackException) {
-                        AppLog.e("PLAYER", "erro ao reproduzir: ${error.errorCodeName}: ${error.message}")
-                        Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()
-                    }
-
-                    override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED) {
-                            itemId?.let { progress.clear(it) }
-                            resumeAt = 0L
-                        }
-                    }
-                })
-                builtPlayer.setMediaItem(MediaItem.fromUri(url), resumeAt)
-                builtPlayer.prepare()
-                builtPlayer.playWhenReady = true
-            }
+        val instance = buildPlayer(url, resumeAt, isPip = false)
         player = instance
         findViewById<PlayerView>(R.id.playerView).player = instance
         // Adicionado depois do PlayerView, para a proporção escolhida valer sobre a automática.
         instance.addListener(sizeListener)
         applyScreenPrefs()
         if (itemId != null) handler.postDelayed(saver, SAVE_EVERY_MS)
+    }
+
+    private fun buildPlayer(url: String, startAt: Long, isPip: Boolean): ExoPlayer {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
+            .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
+        return ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().also { builtPlayer ->
+                builtPlayer.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        // Erro com a telinha aberta: pode ser o servidor ou o aparelho não aguentando dois canais.
+                        val pipPlaying = pip != null
+                        if (pipPlaying && (builtPlayer === pip || builtPlayer === player)) {
+                            pipFailed(error.errorCode, "${error.errorCodeName}: ${error.message}", fromPip = builtPlayer === pip)
+                            return
+                        }
+                        AppLog.e("PLAYER", "erro ao reproduzir: ${error.errorCodeName}: ${error.message}")
+                        Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (builtPlayer === pip && state == Player.STATE_ENDED) {
+                            pipFailed(-1, "a telinha parou sozinha (o servidor pode ter cortado a segunda conexão)", fromPip = true)
+                            return
+                        }
+                        if (state == Player.STATE_ENDED && !isPip) {
+                            itemId?.let { progress.clear(it) }
+                            resumeAt = 0L
+                        }
+                    }
+
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying && builtPlayer === pip) AppLog.i("PIP", "telinha tocando junto com a tela cheia")
+                    }
+                })
+                if (isPip) builtPlayer.volume = 0f
+                builtPlayer.setMediaItem(MediaItem.fromUri(url), startAt)
+                builtPlayer.prepare()
+                builtPlayer.playWhenReady = true
+            }
     }
 
     private fun askToResume(saved: Progress, onChoice: (Long) -> Unit) {
@@ -182,6 +214,10 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<PlayerView>(R.id.playerView).player = null
         player?.release()
         player = null
+        if (pinned != null || pip != null) {
+            AppLog.i("PIP", "player fechado; telinha desligada")
+            closePip()
+        }
         super.onStop()
     }
 
@@ -190,6 +226,13 @@ class PlayerActivity : AppCompatActivity() {
      * Com os controles na tela (OK mostra), as setas andam pelos botões como antes.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (liveZap && event.keyCode == KeyEvent.KEYCODE_MENU) {
+            // Menu liga a telinha; Menu de novo volta para o canal fixado.
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                if (pinned == null) pinCurrent() else returnToPinned()
+            }
+            return true
+        }
         if (liveZap && event.action == KeyEvent.ACTION_DOWN) {
             val step = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_CHANNEL_UP -> -1
@@ -215,6 +258,11 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun tune(channel: LiveChannel) {
+        if (pinned?.id == channel.id) {
+            // Chegou no próprio canal da telinha: em vez de abrir duas vezes, ele volta para a tela cheia.
+            returnToPinned()
+            return
+        }
         if (channel.url == currentUrl) return
         AppLog.i("PLAYER", "trocando de canal pela seta (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
         title = channel.name
@@ -245,19 +293,168 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showBanner(channel: LiveChannel) {
         val view = banner ?: return
-        view.text = "${LiveQueue.index + 1}/${LiveQueue.channels.size}  ${channel.name}\n▲ ◀ canal anterior   ▼ ▶ próximo canal"
+        val pin = pinned?.let { "\n${if (pip != null) "Na telinha" else "Fixado"}: ${it.name}   Menu volta   Voltar fecha" }
+            ?: "\nMenu: deixar este canal na telinha"
+        view.text = "${LiveQueue.index + 1}/${LiveQueue.channels.size}  ${channel.name}\n▲ ◀ canal anterior   ▼ ▶ próximo canal$pin"
         view.visibility = View.VISIBLE
         handler.removeCallbacks(hideBanner)
         handler.postDelayed(hideBanner, BANNER_MS)
     }
 
-    /** Tecla Menu do controle abre os ajustes de tela e legenda. */
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_MENU) {
-            openSettings()
-            return true
+    /** Fixa o canal atual na telinha do canto e leva a tela cheia para o próximo canal da lista. */
+    private fun pinCurrent() {
+        val current = LiveQueue.current() ?: return
+        val main = player ?: return
+        if (LiveQueue.channels.size < 2) {
+            Toast.makeText(this, "Esta lista só tem um canal.", Toast.LENGTH_SHORT).show()
+            return
         }
-        return super.onKeyDown(keyCode, event)
+        handler.removeCallbacks(tuneNow)
+        pinned = current
+        backCloses.isEnabled = true
+        val mainView = findViewById<PlayerView>(R.id.playerView)
+        mainView.hideController()
+        val next = LiveQueue.move(1) ?: return
+        if (pipBlocked) {
+            AppLog.i("PIP", "canal fixado sem telinha (plano B)")
+            tune(next)
+            showBanner(next)
+            return
+        }
+        AppLog.i("PIP", "telinha ligada; ${AppLog.memory()}")
+        ensurePipViews()
+        // O canal atual muda de tela sem recarregar: o mesmo player passa a desenhar na telinha, sem som.
+        main.removeListener(sizeListener)
+        main.volume = 0f
+        PlayerView.switchTargetView(main, mainView, pipView!!)
+        pip = main
+        pipLabel?.text = "${current.name}  •  Menu volta"
+        pipBox?.visibility = View.VISIBLE
+        title = next.name
+        currentUrl = next.url
+        val fresh = buildPlayer(next.url, 0L, isPip = false)
+        player = fresh
+        mainView.player = fresh
+        fresh.addListener(sizeListener)
+        applyAspect()
+        showBanner(next)
+    }
+
+    /** Volta o canal fixado para a tela cheia, com som, e fecha a telinha. */
+    private fun returnToPinned() {
+        val target = pinned ?: return
+        pinned = null
+        backCloses.isEnabled = false
+        handler.removeCallbacks(tuneNow)
+        LiveQueue.jumpTo(target.id)
+        val small = pip
+        val mainView = findViewById<PlayerView>(R.id.playerView)
+        if (small != null) {
+            pip = null
+            pipBox?.visibility = View.GONE
+            player?.let {
+                it.removeListener(sizeListener)
+                it.release()
+            }
+            PlayerView.switchTargetView(small, pipView, mainView)
+            small.volume = 1f
+            small.addListener(sizeListener)
+            player = small
+            title = target.name
+            currentUrl = target.url
+            applyAspect()
+            AppLog.i("PIP", "voltou para o canal da telinha")
+        } else {
+            tune(target)
+            AppLog.i("PIP", "voltou para o canal fixado (sem telinha)")
+        }
+        showBanner(target)
+    }
+
+    /** Voltar com a telinha aberta: fecha só a telinha e fica no canal da tela cheia. */
+    private fun closePip() {
+        pinned = null
+        backCloses.isEnabled = false
+        pip?.let {
+            pipView?.player = null
+            it.release()
+        }
+        pip = null
+        pipBox?.visibility = View.GONE
+        AppLog.i("PIP", "telinha fechada")
+    }
+
+    /** Dois canais ao mesmo tempo não deram certo: avisa, anota o motivo e segue com o plano B. */
+    private fun pipFailed(code: Int, detail: String, fromPip: Boolean) {
+        if (pip == null) return
+        val reason = when (code) {
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+            -1 -> "o servidor não aceitou dois canais ao mesmo tempo"
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES -> "o aparelho não aguentou dois vídeos ao mesmo tempo"
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "a internet não deu conta de dois canais"
+            else -> "motivo não identificado"
+        }
+        AppLog.w("PIP", "telinha falhou (${if (fromPip) "na telinha" else "na tela cheia"}): $reason; $detail; ${AppLog.memory()}")
+        pipBlocked = true
+        pip?.let {
+            pipView?.player = null
+            it.release()
+        }
+        pip = null
+        pipBox?.visibility = View.GONE
+        // A tela cheia tenta de novo, agora sozinha.
+        currentUrl?.let { url ->
+            player?.apply {
+                setMediaItem(MediaItem.fromUri(url))
+                prepare()
+                playWhenReady = true
+            }
+        }
+        val name = pinned?.name.orEmpty()
+        Toast.makeText(this, "A telinha não funcionou aqui: $reason. O Menu agora volta direto para $name.", Toast.LENGTH_LONG).show()
+    }
+
+    /** Telinha no canto inferior direito, com um quarto da largura da tela e borda azul. */
+    private fun ensurePipViews() {
+        if (pipBox != null) return
+        val metrics = resources.displayMetrics
+        val width = (metrics.widthPixels * 0.25f).toInt()
+        val border = (3 * metrics.density).toInt()
+        val video = PlayerView(this).apply {
+            useController = false
+            isFocusable = false
+            setShutterBackgroundColor(Color.BLACK)
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            // Sem isto a telinha ficaria escondida atrás do vídeo da tela cheia.
+            (videoSurfaceView as? android.view.SurfaceView)?.setZOrderMediaOverlay(true)
+        }
+        val label = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(border * 2, border, border * 2, border)
+        }
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.primary))
+            setPadding(border, border, border, 0)
+            visibility = View.GONE
+            addView(video, android.widget.LinearLayout.LayoutParams(width - 2 * border, (width - 2 * border) * 9 / 16))
+            addView(label, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        val margin = (metrics.heightPixels * 0.06f).toInt()
+        addContentView(box, FrameLayout.LayoutParams(width, -2, android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
+            setMargins(margin, margin, margin, margin)
+        })
+        pipBox = box
+        pipView = video
+        pipLabel = label
     }
 
     private fun openSettings() {
