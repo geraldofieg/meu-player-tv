@@ -1,4 +1,7 @@
 ## Nova versão
+- No celular, o app agora abre sempre deitado.
+
+## Versão 0.1.81 • 26/12/2026
 - Favoritos e "continuar assistindo" sincronizados entre aparelhos (Fire TV, celular e TV Samsung). Engrenagem → "Sincronizar favoritos entre aparelhos" e digite o mesmo código da casa em todos. É um recurso particular do Geraldo: quem não tem o código não precisa fazer nada, e o app segue igual.
 
 ## Versão 0.1.72 • 26/12/2026
