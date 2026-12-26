@@ -46,7 +46,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 
 Ao abrir um filme aparece a ficha com **Assistir**, **Favoritar** e, quando o servidor informa, **▶ Trailer**.
 
-Controles do trailer: OK pausa e continua, ◀ ▶ voltam e avançam 10 segundos, Voltar fecha. Se o YouTube recusar tocar dentro do app, ou se o trailer não começar em 15 segundos, o app abre o aplicativo do YouTube.
+Controles do trailer: OK pausa e continua, ◀ ▶ voltam e avançam 10 segundos, Voltar fecha. Se o YouTube recusar tocar dentro do app, ou se o trailer não começar em 20 segundos, o app abre o aplicativo do YouTube.
 
 ### Série
 
