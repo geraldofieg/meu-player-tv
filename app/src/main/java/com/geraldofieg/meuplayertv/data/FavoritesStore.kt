@@ -37,7 +37,7 @@ class FavoritesStore(context: Context) {
     fun state(): Map<String, Pair<Boolean, Long>> {
         val ids = ids()
         val saved = times.all
-        return (ids + saved.keys).associateWith { it in ids to (saved[it] as? Long ?: 1L) }
+        return (ids + saved.keys).associateWith { (it in ids) to (saved[it] as? Long ?: 1L) }
     }
 
     /** Aplica o que veio de outro aparelho, só onde for mais novo. Devolve se algo mudou na tela. */
