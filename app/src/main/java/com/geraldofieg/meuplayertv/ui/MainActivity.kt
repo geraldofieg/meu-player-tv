@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.ContentRepository
+import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
 import com.geraldofieg.meuplayertv.model.ContentCatalog
@@ -113,6 +114,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
         findViewById<Button>(R.id.settingsButton).setOnClickListener { openSetup() }
+        findViewById<Button>(R.id.logButton).setOnClickListener {
+            startActivity(Intent(this, LogActivity::class.java))
+        }
 
         val search = findViewById<EditText>(R.id.searchInput)
         search.addTextChangedListener(object : TextWatcher {
@@ -172,14 +176,22 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "Carregando conteúdo…"
 
+        val loadStarted = android.os.SystemClock.elapsedRealtime()
+        AppLog.i("CATALOGO", "carregando a fonte (${profile.type})")
         loadJob = lifecycleScope.launch {
             runCatching { repository.load(profile) }
                 .onSuccess {
+                    AppLog.i(
+                        "CATALOGO",
+                        "pronto em ${(android.os.SystemClock.elapsedRealtime() - loadStarted) / 1000}s: " +
+                            "ao vivo ${it.live.size}, filmes ${it.movies.size}, séries ${it.series.size}; ${AppLog.memory()}",
+                    )
                     catalog = it
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
                     render()
                 }
                 .onFailure { throwable ->
+                    AppLog.e("CATALOGO", "falha ao carregar: ${throwable.javaClass.simpleName}: ${throwable.message}")
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
                     findViewById<TextView>(R.id.statusText).text = ""
                     findViewById<TextView>(R.id.errorText).apply {
@@ -243,6 +255,7 @@ class MainActivity : AppCompatActivity() {
         if (query.isNotEmpty()) {
             // A busca roda em segundo plano para não travar a tela (são milhares de títulos).
             val tabAtStart = tab
+            val searchStarted = android.os.SystemClock.elapsedRealtime()
             searchJob = lifecycleScope.launch {
                 val index = searchIndex[tabAtStart] ?: withContext(Dispatchers.Default) {
                     HashMap<String, String>(all.size * 2).also { map ->
@@ -252,6 +265,11 @@ class MainActivity : AppCompatActivity() {
                 val found = withContext(Dispatchers.Default) {
                     all.filter { index[it.id]?.contains(query) == true }
                 }
+                AppLog.i(
+                    "BUSCA",
+                    "aba $tabAtStart, ${query.length} letras: ${found.size} resultados em " +
+                        "${android.os.SystemClock.elapsedRealtime() - searchStarted}ms; ${AppLog.memory()}",
+                )
                 if (tab == tabAtStart && normalize(searchQuery) == query) {
                     showItems(found, "Busca: \"${searchQuery.trim()}\"", favoriteIds)
                 }
@@ -299,6 +317,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openItem(item: TvContent) {
+        AppLog.i("ABRIR", "${item.kind} remoto=${item.remoteId ?: item.seriesId}; ${AppLog.memory()}")
         if (item.seriesId != null) {
             startActivity(Intent(this, SeriesActivity::class.java).apply {
                 putExtra(SeriesActivity.EXTRA_SERIES_ID, item.seriesId)

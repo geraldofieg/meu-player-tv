@@ -6,6 +6,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
+        android:name=".MeuPlayerApp"
         android:allowBackup="false"
         android:banner="@drawable/app_banner"
         android:icon="@drawable/app_icon"
@@ -17,6 +18,7 @@
         <activity android:name=".ui.PlayerActivity" android:exported="false" />
         <activity android:name=".ui.SeriesActivity" android:exported="false" />
         <activity android:name=".ui.DetailsActivity" android:exported="false" />
+        <activity android:name=".ui.LogActivity" android:exported="false" />
         <activity android:name=".ui.SetupActivity" android:exported="false" />
         <activity
             android:name=".ui.MainActivity"

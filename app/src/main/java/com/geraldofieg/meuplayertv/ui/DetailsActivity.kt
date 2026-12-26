@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import coil.load
 import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.ContentRepository
+import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
 import com.geraldofieg.meuplayertv.model.MediaDetails
@@ -62,8 +63,16 @@ class DetailsActivity : AppCompatActivity() {
             show(MediaDetails(), cover)
             return
         }
+        val started = android.os.SystemClock.elapsedRealtime()
         lifecycleScope.launch {
-            val details = runCatching { ContentRepository().loadMovieDetails(profile, vodId) }.getOrDefault(MediaDetails())
+            val details = runCatching { ContentRepository().loadMovieDetails(profile, vodId) }
+                .onFailure { AppLog.e("DETALHES", "falha ao buscar a ficha: ${it.javaClass.simpleName}: ${it.message}") }
+                .getOrDefault(MediaDetails())
+            AppLog.i(
+                "DETALHES",
+                "ficha em ${android.os.SystemClock.elapsedRealtime() - started}ms; sinopse ${details.plot.length} letras, " +
+                    "trailer ${if (details.trailer.isBlank()) "não" else "sim"}",
+            )
             progress.visibility = View.GONE
             show(details, cover)
         }

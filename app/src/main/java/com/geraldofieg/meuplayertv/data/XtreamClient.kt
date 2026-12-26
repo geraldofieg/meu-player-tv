@@ -1,5 +1,6 @@
 package com.geraldofieg.meuplayertv.data
 
+import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.model.ContentCatalog
 import com.geraldofieg.meuplayertv.model.ContentKind
 import com.geraldofieg.meuplayertv.model.EpgEntry
@@ -303,7 +304,10 @@ class XtreamClient(private val client: OkHttpClient) {
             .addQueryParameter("action", action)
         extra.forEach { (key, value) -> builder.addQueryParameter(key, value) }
 
-        client.getFollowingJsRedirects(builder.build().toString(), XTREAM_USER_AGENT)
+        val started = System.nanoTime()
+        val body = client.getFollowingJsRedirects(builder.build().toString(), XTREAM_USER_AGENT)
+        AppLog.i("REDE", "$action: ${(System.nanoTime() - started) / 1_000_000}ms, ${body.length / 1024}KB; ${AppLog.memory()}")
+        body
     }
 
     private fun String.snippet(): String =
