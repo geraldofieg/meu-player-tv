@@ -1,4 +1,9 @@
 ## Nova versão
+- A telinha no canto foi retirada: o servidor só permite 1 canal por vez na conta, então não dá para ver dois canais ao mesmo tempo.
+- O botão Menu (≡) volta a abrir os ajustes de tela e legenda, como antes.
+- A linha com o número de canais permitidos saiu da engrenagem.
+
+## Versão 0.1.69 • 26/12/2026
 - A engrenagem da tela inicial mostra quantos canais ao mesmo tempo a sua conta permite no servidor.
 
 ## Versão 0.1.66 • 26/12/2026

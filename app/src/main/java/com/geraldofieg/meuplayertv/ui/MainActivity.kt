@@ -84,8 +84,6 @@ class MainActivity : AppCompatActivity() {
     private var shownItems: List<TvContent> = emptyList()
     /** Item aberto por último; ao voltar, o foco volta nele (ou no canal para onde o player mudou). */
     private var lastOpenedId: String? = null
-    /** Quantos canais ao mesmo tempo a conta permite (lido do servidor após carregar a lista). */
-    private var account: com.geraldofieg.meuplayertv.model.AccountInfo? = null
     private val updates by lazy { UpdateFlow(this) }
     private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val updateTick = object : Runnable {
@@ -258,8 +256,7 @@ class MainActivity : AppCompatActivity() {
     /** Engrenagem: reúne o que é usado raramente (ajustes de tela, log e configurar fonte). */
     private fun showMenu() {
         val view = layoutInflater.inflate(R.layout.dialog_menu, null)
-        val limit = account?.maxConnections?.let { "\nCanais ao mesmo tempo permitidos pela conta: $it (em uso: ${account?.activeConnections ?: "?"})" }.orEmpty()
-        view.findViewById<TextView>(R.id.menuSource).text = "Fonte: ${loadedProfile?.name.orEmpty()}$limit"
+        view.findViewById<TextView>(R.id.menuSource).text = "Fonte: ${loadedProfile?.name.orEmpty()}"
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this).setView(view).create()
         view.findViewById<Button>(R.id.menuScreen).setOnClickListener {
             dialog.dismiss()
@@ -318,21 +315,6 @@ class MainActivity : AppCompatActivity() {
         goToStart()
     }
 
-    /** Pergunta ao servidor o limite de conexões da conta e anota no log (teste da telinha). */
-    private fun checkAccount(profile: Profile) {
-        lifecycleScope.launch {
-            runCatching { repository.loadAccountInfo(profile) }
-                .onSuccess { info ->
-                    account = info ?: return@onSuccess
-                    AppLog.i(
-                        "CONTA",
-                        "o servidor permite ${info.maxConnections ?: "?"} conexão(ões) ao mesmo tempo; em uso agora: ${info.activeConnections ?: "?"}",
-                    )
-                }
-                .onFailure { AppLog.w("CONTA", "não foi possível ler o limite de conexões: ${it.message}") }
-        }
-    }
-
     private fun openSetup() {
         startActivity(Intent(this, SetupActivity::class.java))
     }
@@ -364,7 +346,6 @@ class MainActivity : AppCompatActivity() {
                     render()
                     focusFirstItemSoon()
                     WhatsNew.showIfUpdated(this@MainActivity)
-                    checkAccount(profile)
                 }
                 .onFailure { throwable ->
                     AppLog.e("CATALOGO", "falha ao carregar: ${throwable.javaClass.simpleName}: ${throwable.message}")

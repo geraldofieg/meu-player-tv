@@ -65,6 +65,3 @@ data class ContentCatalog(
 ) {
     fun all(): List<TvContent> = live + movies + series
 }
-
-/** Limite de conexões da conta Xtream (null = o servidor não informou). */
-data class AccountInfo(val maxConnections: Int?, val activeConnections: Int?)

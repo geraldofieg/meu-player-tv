@@ -1,7 +1,6 @@
 package com.geraldofieg.meuplayertv.data
 
 import com.geraldofieg.meuplayertv.debug.AppLog
-import com.geraldofieg.meuplayertv.model.AccountInfo
 import com.geraldofieg.meuplayertv.model.ContentCatalog
 import com.geraldofieg.meuplayertv.model.ContentKind
 import com.geraldofieg.meuplayertv.model.EpgEntry
@@ -43,18 +42,6 @@ class XtreamClient(private val client: OkHttpClient) {
             movieCategories = movieOrder,
             seriesCategories = seriesOrder,
         )
-    }
-
-    /** Dados da conta: quantos canais ao mesmo tempo o servidor permite e quantos estão abertos agora. */
-    suspend fun loadAccountInfo(profile: Profile): AccountInfo = withContext(Dispatchers.IO) {
-        val raw = requestRaw(profile, "")
-        parseAccountInfo(JSONObject(raw))
-    }
-
-    internal fun parseAccountInfo(root: JSONObject): AccountInfo {
-        val info = root.optJSONObject("user_info") ?: return AccountInfo(null, null)
-        fun number(key: String) = info.opt(key)?.toString()?.trim()?.toIntOrNull()
-        return AccountInfo(number("max_connections"), number("active_cons"))
     }
 
     suspend fun loadSeriesDetails(profile: Profile, seriesId: Int): SeriesDetails = withContext(Dispatchers.IO) {
@@ -314,12 +301,12 @@ class XtreamClient(private val client: OkHttpClient) {
             .addPathSegment("player_api.php")
             .addQueryParameter("username", profile.username)
             .addQueryParameter("password", profile.password)
-        if (action.isNotEmpty()) builder.addQueryParameter("action", action)
+            .addQueryParameter("action", action)
         extra.forEach { (key, value) -> builder.addQueryParameter(key, value) }
 
         val started = System.nanoTime()
         val body = client.getFollowingJsRedirects(builder.build().toString(), XTREAM_USER_AGENT)
-        AppLog.i("REDE", "${action.ifEmpty { "conta" }}: ${(System.nanoTime() - started) / 1_000_000}ms, ${body.length / 1024}KB; ${AppLog.memory()}")
+        AppLog.i("REDE", "$action: ${(System.nanoTime() - started) / 1_000_000}ms, ${body.length / 1024}KB; ${AppLog.memory()}")
         body
     }
 

@@ -79,12 +79,4 @@ class XtreamClientTest {
             XtreamClient(OkHttpClient()).categoryOrder(categories, items),
         )
     }
-
-    @Test
-    fun `le o limite de conexoes da conta`() {
-        val root = org.json.JSONObject("""{"user_info":{"auth":1,"max_connections":"1","active_cons":"0"}}""")
-        val info = XtreamClient(OkHttpClient()).parseAccountInfo(root)
-        assertEquals(1, info.maxConnections)
-        assertEquals(0, info.activeConnections)
-    }
 }

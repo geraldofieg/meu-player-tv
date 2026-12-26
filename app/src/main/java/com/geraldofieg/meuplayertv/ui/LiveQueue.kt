@@ -29,14 +29,5 @@ object LiveQueue {
         return channels[index].also { lastWatchedId = it.id }
     }
 
-    /** Pula direto para um canal da lista (usado ao voltar da telinha). */
-    fun jumpTo(id: String) {
-        val found = channels.indexOfFirst { it.id == id }
-        if (found >= 0) {
-            index = found
-            lastWatchedId = id
-        }
-    }
-
     fun current(): LiveChannel? = channels.getOrNull(index)
 }
