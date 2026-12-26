@@ -22,8 +22,28 @@ window.onerror = function (m, src, line) { Log.add('ERRO', m + ' @' + String(src
 var Fav = {
   ids: function () { return Store.get('favorites', {}); },
   has: function (id) { return !!Fav.ids()[id]; },
-  toggle: function (id) { var f = Fav.ids(); var add = !f[id]; if (add) f[id] = 1; else delete f[id]; Store.set('favorites', f); return add; },
-  addAll: function (list) { var f = Fav.ids(); list.forEach(function (id) { f[id] = 1; }); Store.set('favorites', f); }
+  toggle: function (id) { var f = Fav.ids(); var add = !f[id]; if (add) f[id] = 1; else delete f[id]; Store.set('favorites', f); Fav.stamp([id]); return add; },
+  addAll: function (list) { var f = Fav.ids(), fresh = list.filter(function (id) { return !f[id]; }); list.forEach(function (id) { f[id] = 1; }); Store.set('favorites', f); Fav.stamp(fresh); },
+  stamp: function (list) { var t = Store.get('favtimes', {}); list.forEach(function (id) { t[id] = Date.now(); }); Store.set('favtimes', t); },
+  /* {id: [marcado, quando]}; favorito antigo, sem data, vale 1 */
+  state: function () {
+    var f = Fav.ids(), t = Store.get('favtimes', {}), out = {};
+    Object.keys(f).forEach(function (id) { out[id] = [1, t[id] || 1]; });
+    Object.keys(t).forEach(function (id) { if (!f[id]) out[id] = [0, t[id]]; });
+    return out;
+  },
+  applyRemote: function (remote) {
+    var f = Fav.ids(), t = Store.get('favtimes', {}), local = Fav.state(), changed = false;
+    Object.keys(remote).forEach(function (id) {
+      var on = remote[id][0], at = remote[id][1];
+      if (local[id] && local[id][1] >= at) return;
+      if (!!on !== !!f[id]) changed = true;
+      if (on) f[id] = 1; else delete f[id];
+      t[id] = at;
+    });
+    Store.set('favorites', f); Store.set('favtimes', t);
+    return changed;
+  }
 };
 var Progress = {
   all: function () { return Store.get('progress', {}); },
@@ -31,15 +51,71 @@ var Progress = {
   resumable: function (p) { return !!p && p.pos >= 15000 && !Progress.finished(p.pos, p.dur); },
   get: function (id) { return Progress.all()[id]; },
   save: function (id, pos, dur, parent) {
-    var a = Progress.all();
-    if (Progress.finished(pos, dur)) delete a[id]; else if (pos >= 15000) a[id] = { pos: pos, dur: dur, at: Date.now(), parent: parent || '' };
-    Store.set('progress', a);
+    if (Progress.finished(pos, dur)) return Progress.clear(id);
+    if (pos < 15000) return;
+    var a = Progress.all(), r = Store.get('removed', {});
+    a[id] = { pos: pos, dur: dur, at: Date.now(), parent: parent || '' }; delete r[id];
+    Store.set('progress', a); Store.set('removed', r);
   },
-  clear: function (id) { var a = Progress.all(); delete a[id]; Store.set('progress', a); },
+  clear: function (id) {
+    var a = Progress.all(); if (!a[id]) return;
+    var r = Store.get('removed', {}); delete a[id]; r[id] = Date.now();
+    Store.set('progress', a); Store.set('removed', r);
+  },
+  /* {id: [posição, duração, quando, série]}; posição 0 = removido */
+  state: function () {
+    var a = Progress.all(), r = Store.get('removed', {}), out = {};
+    Object.keys(r).forEach(function (id) { out[id] = [0, 0, r[id], '']; });
+    Object.keys(a).forEach(function (id) { out[id] = [a[id].pos, a[id].dur, a[id].at, a[id].parent || '']; });
+    return out;
+  },
+  applyRemote: function (remote) {
+    var a = Progress.all(), r = Store.get('removed', {}), local = Progress.state(), changed = false;
+    Object.keys(remote).forEach(function (id) {
+      var v = remote[id];
+      if (local[id] && local[id][2] >= v[2]) return;
+      if (v[0] > 0) { a[id] = { pos: v[0], dur: v[1], at: v[2], parent: v[3] || '' }; delete r[id]; }
+      else { delete a[id]; r[id] = v[2]; }
+      changed = true;
+    });
+    Store.set('progress', a); Store.set('removed', r);
+    return changed;
+  },
   format: function (ms) {
     var t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
     function p(n) { return n < 10 ? '0' + n : '' + n; }
     return (h ? h + ':' : '') + p(m) + ':' + p(s);
+  }
+};
+
+/* Favoritos e "continuar assistindo" iguais em todos os aparelhos. Usuário e senha do IPTV não são enviados. */
+var Sync = {
+  url: 'https://minhas-financas-kappa-six.vercel.app/api/tv', busy: false, again: false,
+  code: function () { return Store.get('synccode', ''); },
+  run: function (done) {
+    var code = Sync.code();
+    if (!code) return;
+    if (Sync.busy) { Sync.again = true; return; }
+    Sync.busy = true;
+    var x = new XMLHttpRequest(), ended = false;
+    function end(changed, error) {
+      if (ended) return; ended = true; Sync.busy = false;
+      if (error) Log.add('SYNC', 'não sincronizou: ' + error);
+      if (done) done(changed, error);
+      if (Sync.again) { Sync.again = false; Sync.run(Sync.onChange); }
+    }
+    x.open('POST', Sync.url, true);
+    x.timeout = 20000;
+    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    x.onload = function () {
+      var v = null;
+      try { v = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status !== 200 || !v) return end(false, (v && v.erro) || 'o servidor respondeu com HTTP ' + x.status);
+      var a = Fav.applyRemote(v.fav || {}), b = Progress.applyRemote(v.prog || {});
+      end(a || b);
+    };
+    x.onerror = x.ontimeout = function () { end(false, 'sem conexão'); };
+    x.send(JSON.stringify({ codigo: code, fav: Fav.state(), prog: Progress.state() }));
   }
 };
 

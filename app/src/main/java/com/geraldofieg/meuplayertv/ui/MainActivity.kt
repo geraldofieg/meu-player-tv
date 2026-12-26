@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.geraldofieg.meuplayertv.R
+import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ContentRepository
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
@@ -104,6 +105,7 @@ class MainActivity : AppCompatActivity() {
                 val added = favorites.toggle(item.id)
                 Toast.makeText(this, if (added) "Adicionado aos favoritos" else "Removido dos favoritos", Toast.LENGTH_SHORT).show()
                 refreshAfterFavoriteChange()
+                syncNow()
             },
         )
         findViewById<RecyclerView>(R.id.contentList).apply {
@@ -237,6 +239,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         openedSetupWithoutProfile = false
+        syncNow()
         if (profile != loadedProfile || catalog == null) {
             load(profile)
         } else {
@@ -251,6 +254,44 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         updateHandler.removeCallbacks(updateTick)
         super.onPause()
+    }
+
+    /** Junta favoritos e "continuar assistindo" com os outros aparelhos; só redesenha se algo mudou. */
+    private fun syncNow(showResult: Boolean = false) {
+        CloudSync.sync(this) { result ->
+            if (isFinishing || isDestroyed) return@sync
+            if (result.changed && catalog != null) {
+                // Aparelho que ainda não tinha favoritos: abre neles quando chegarem.
+                if (result.firstFavorites) selectedCategory.clear()
+                refreshAfterFavoriteChange()
+            }
+            if (showResult) {
+                Toast.makeText(this, result.error ?: "Sincronizado com os outros aparelhos.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun askSyncCode() {
+        val input = EditText(this).apply {
+            setText(CloudSync.code(this@MainActivity))
+            hint = "pelo menos 8 letras ou números"
+            setSingleLine()
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Código da casa (o mesmo em todos os aparelhos)")
+            .setView(input)
+            .setPositiveButton("Salvar e sincronizar") { _, _ ->
+                val code = input.text.toString().trim()
+                if (code.isNotEmpty() && code.length < 8) {
+                    Toast.makeText(this, "O código precisa ter pelo menos 8 letras ou números.", Toast.LENGTH_LONG).show()
+                } else {
+                    CloudSync.setCode(this, code)
+                    if (code.isNotEmpty()) syncNow(showResult = true)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+        input.requestFocus()
     }
 
     /** Engrenagem: reúne o que é usado raramente (ajustes de tela, log e configurar fonte). */
@@ -274,6 +315,13 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<Button>(R.id.menuSource2).setOnClickListener {
             dialog.dismiss()
             openSetup()
+        }
+        view.findViewById<Button>(R.id.menuSync).apply {
+            text = if (CloudSync.code(this@MainActivity).isEmpty()) "Sincronizar favoritos entre aparelhos" else "Sincronização ligada (código da casa)"
+            setOnClickListener {
+                dialog.dismiss()
+                askSyncCode()
+            }
         }
         view.findViewById<Button>(R.id.menuRestoreFavorites).apply {
             val restored = getSharedPreferences("favorites", MODE_PRIVATE).getBoolean(GeraldoFavorites.DONE_KEY, false)
@@ -313,6 +361,7 @@ class MainActivity : AppCompatActivity() {
         }
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()
         goToStart()
+        syncNow()
     }
 
     private fun openSetup() {

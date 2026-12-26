@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.0.0';
-var NEWS = 'Versão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.\n- Atualizações são instaladas pelo celular.';
+var VERSION = '1.1.0';
+var NEWS = 'Versão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.\n- Atualizações são instaladas pelo celular.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -126,6 +126,29 @@ function load() {
   if (p.type === 'xtream') Xtream.catalog(p, ok, fail); else httpText(p.m3u, function (t) { ok(M3U.parse(t)); }, fail);
 }
 
+/* ---------- sincronização ---------- */
+function refreshAfterSync(changed) {
+  if (!changed || !S.catalog || Player.active() || modal) return;
+  if (S.page) return paintPage();
+  var none = !grid.items.length && S.zone !== 'top';
+  if (none) S.cat = {};
+  render(true);
+  if (grid.items.length && S.zone === 'cats' && none) { S.zone = 'items'; paint(); }
+}
+function syncNow() { Sync.onChange = refreshAfterSync; Sync.run(refreshAfterSync); }
+function openSync() {
+  openModal('<h2>Código da casa (o mesmo em todos os aparelhos)</h2><label>Pelo menos 8 letras ou números</label><input id="code" type="text" value="' + esc(Sync.code()) + '">' +
+    btn('save', 'Salvar e sincronizar') + btn('cancel', 'Cancelar'), {
+      save: function () {
+        var c = $('modal').querySelector('#code').value.trim();
+        if (c && c.length < 8) return toast('O código precisa ter pelo menos 8 letras ou números.');
+        Store.set('synccode', c); closeModal();
+        Sync.run(function (changed, error) { toast(error ? 'Não consegui sincronizar: ' + error : 'Sincronizado com os outros aparelhos.'); refreshAfterSync(changed); });
+      },
+      cancel: closeModal
+    });
+}
+
 /* ---------- janelas (menu, configuração, ajustes, log) ---------- */
 var modal = null;
 function openModal(html, actions, opt) {
@@ -176,11 +199,11 @@ function openSetup() {
 }
 function openMenu() {
   var h = '<h2>Meu Player TV ' + VERSION + '</h2>' + btn('screen', 'Ajustes de tela e legenda') + btn('log', 'Ver log de diagnóstico') +
-    btn('source', 'Configurar fonte') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista');
+    btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista');
   var canRestore = S.catalog && !Store.get('geraldo', false);
   if (canRestore) h += btn('restore', 'Restaurar favoritos do Geraldo (25 canais)');
   openModal(h, {
-    screen: function () { openScreenSettings(); }, log: openLog, source: openSetup,
+    screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync,
     news: function () { openModal('<h2>Novidades</h2><pre>' + esc(NEWS) + '</pre>' + btn('ok', 'Fechar'), { ok: closeModal }); },
     reload: function () { closeModal(); load(); },
     restore: function () {
@@ -188,7 +211,7 @@ function openMenu() {
       function key(s) { return norm(s).replace(/\s+/g, ' '); }
       S.catalog.live.items.forEach(function (x) { if (!by[key(x.name)]) by[key(x.name)] = x.id; });
       GERALDO.forEach(function (n) { if (by[key(n)]) ids.push(by[key(n)]); else miss.push(n); });
-      Fav.addAll(ids); Store.set('geraldo', true); closeModal(); goToStart();
+      Fav.addAll(ids); Store.set('geraldo', true); closeModal(); goToStart(); syncNow();
       toast(ids.length + ' de ' + GERALDO.length + ' canais nos favoritos.' + (miss.length ? ' Não achei: ' + miss.join(', ') : ''));
     }
   });
@@ -353,6 +376,7 @@ function hideHud() { $('hud').style.display = 'none'; }
 function stopPlayback(ended) {
   clearTimeout(zapTimer); hideHud(); $('banner').style.display = 'none';
   Player.stop();
+  syncNow();
   if (S.page) paintPage();
   else {
     render(true);
@@ -410,12 +434,13 @@ function longOk() {
   if (!item) return;
   toast(Fav.toggle(item.id) ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
   if (S.page) paintPage(); else render(true);
+  syncNow();
 }
 function shortOk() {
   if (!S.page) return activate();
   if (S.page.zone === 'eps') return play(eps.current(), S.page.item.id);
   var a = pageButtons()[S.page.i][0];
-  if (a === 'play') play(S.page.item); else { Fav.toggle(S.page.item.id); paintPage(); }
+  if (a === 'play') play(S.page.item); else { Fav.toggle(S.page.item.id); paintPage(); syncNow(); }
 }
 function setCategory() {
   var e = cats.current(); S.cat[S.tab] = e.key; S.query = ''; $('search').value = '';
@@ -479,7 +504,7 @@ document.addEventListener('keyup', function (ev) {
 });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { if (Player.active()) stopPlayback(); }
-  else { if (modal) closeModal(); if (S.page) closePage(); goToStart(); }
+  else { if (modal) closeModal(); if (S.page) closePage(); goToStart(); syncNow(); }
 });
 
 window.onload = function () {
@@ -495,4 +520,5 @@ window.onload = function () {
   S.profile = Store.get('profile', null);
   paint();
   if (S.profile) load(); else openSetup();
+  syncNow();
 };

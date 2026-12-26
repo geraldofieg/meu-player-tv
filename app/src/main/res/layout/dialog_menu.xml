@@ -36,6 +36,13 @@
         android:text="Configurar fonte (servidor, usuário, senha)" />
 
     <Button
+        android:id="@+id/menuSync"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Sincronizar favoritos entre aparelhos" />
+
+    <Button
         android:id="@+id/menuRestoreFavorites"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
