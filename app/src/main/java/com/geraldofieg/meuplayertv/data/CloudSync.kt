@@ -24,7 +24,7 @@ object CloudSync {
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
     /** Uma sincronização por vez. */
     private val executor = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
     private fun prefs(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
     fun code(context: Context): String = prefs(context).getString("code", "").orEmpty()
