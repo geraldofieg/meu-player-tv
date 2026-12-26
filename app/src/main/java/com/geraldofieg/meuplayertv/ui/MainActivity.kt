@@ -114,6 +114,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
         findViewById<Button>(R.id.settingsButton).setOnClickListener { openSetup() }
+        findViewById<Button>(R.id.screenButton).setOnClickListener {
+            ScreenSettingsDialog(this) {
+                com.geraldofieg.meuplayertv.settings.SafeArea.apply(
+                    this,
+                    com.geraldofieg.meuplayertv.settings.ScreenPrefs(this).safeMargin,
+                )
+            }.show()
+        }
         findViewById<Button>(R.id.logButton).setOnClickListener {
             startActivity(Intent(this, LogActivity::class.java))
         }

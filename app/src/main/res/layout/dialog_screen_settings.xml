@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ajustes de tela e legenda"
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Use as setas do controle e OK. As mudanças valem na hora e ficam salvas."
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <LinearLayout style="@style/SettingsRow">
+            <TextView android:id="@+id/safeLabel" style="@style/SettingsLabel" />
+            <Button android:id="@+id/safeMinus" style="@style/SettingsStep" android:text="−" />
+            <Button android:id="@+id/safePlus" style="@style/SettingsStep" android:text="+" />
+        </LinearLayout>
+
+        <TextView style="@style/SettingsLabel" android:layout_marginTop="14dp" android:text="Proporção do vídeo (OK troca)" />
+        <Button android:id="@+id/aspectButton" style="@style/SettingsWide" />
+
+        <LinearLayout style="@style/SettingsRow">
+            <TextView android:id="@+id/sizeLabel" style="@style/SettingsLabel" />
+            <Button android:id="@+id/sizeMinus" style="@style/SettingsStep" android:text="−" />
+            <Button android:id="@+id/sizePlus" style="@style/SettingsStep" android:text="+" />
+        </LinearLayout>
+
+        <TextView style="@style/SettingsLabel" android:layout_marginTop="14dp" android:text="Estilo da legenda (OK troca)" />
+        <Button android:id="@+id/subStyleButton" style="@style/SettingsWide" />
+
+        <LinearLayout style="@style/SettingsRow">
+            <TextView android:id="@+id/subSizeLabel" style="@style/SettingsLabel" />
+            <Button android:id="@+id/subSizeMinus" style="@style/SettingsStep" android:text="−" />
+            <Button android:id="@+id/subSizePlus" style="@style/SettingsStep" android:text="+" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/settingsReset" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Restaurar padrão" />
+            <Button android:id="@+id/settingsClose" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="Fechar" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,72 @@
+package com.geraldofieg.meuplayertv.settings
+
+import android.content.Context
+
+/** Formas de mostrar o vídeo. [ratio] só vale para as opções que forçam uma proporção. */
+enum class AspectOption(val label: String, val ratio: Float?) {
+    AUTO("Automático (16:9 sem deformar)", null),
+    R16_9("Forçar 16:9", 16f / 9f),
+    R4_3("Forçar 4:3", 4f / 3f),
+    R21_9("Forçar 21:9 (cinema)", 21f / 9f),
+    CROP("Preencher a tela (corta as bordas)", null),
+    STRETCH("Esticar até as bordas (deforma)", null),
+}
+
+enum class SubtitleEdge { NONE, OUTLINE, SHADOW }
+
+/** Estilos de legenda. As cores são ARGB. */
+enum class SubtitlePreset(
+    val label: String,
+    val textColor: Int,
+    val backgroundColor: Int,
+    val edge: SubtitleEdge,
+    val edgeColor: Int,
+) {
+    WHITE_OUTLINE("Branca com contorno preto", 0xFFFFFFFF.toInt(), 0x00000000, SubtitleEdge.OUTLINE, 0xFF000000.toInt()),
+    WHITE_SHADOW("Branca com sombra", 0xFFFFFFFF.toInt(), 0x00000000, SubtitleEdge.SHADOW, 0xFF000000.toInt()),
+    WHITE_ON_BLACK("Branca sobre faixa preta", 0xFFFFFFFF.toInt(), 0xCC000000.toInt(), SubtitleEdge.NONE, 0xFF000000.toInt()),
+    YELLOW_OUTLINE("Amarela com contorno preto", 0xFFFFEB3B.toInt(), 0x00000000, SubtitleEdge.OUTLINE, 0xFF000000.toInt()),
+    BLACK_OUTLINE("Preta com contorno branco (cenas claras)", 0xFF000000.toInt(), 0x00000000, SubtitleEdge.OUTLINE, 0xFFFFFFFF.toInt()),
+    BLACK_ON_WHITE("Preta sobre faixa clara", 0xFF000000.toInt(), 0xDDFFFFFF.toInt(), SubtitleEdge.NONE, 0xFFFFFFFF.toInt()),
+}
+
+/** Tamanhos da legenda como fração da altura da tela. */
+val SUBTITLE_SIZES = listOf("Pequena" to 0.04f, "Média" to 0.0533f, "Grande" to 0.07f, "Muito grande" to 0.09f)
+
+/** Ajustes de tela e de legenda, guardados no aparelho. */
+class ScreenPrefs(context: Context) {
+    private val prefs = context.getSharedPreferences("screen", Context.MODE_PRIVATE)
+
+    /** Margem de segurança, em % da tela, para o que a TV corta nas bordas. */
+    var safeMargin: Int
+        get() = prefs.getInt("safe_margin", DEFAULT_MARGIN).coerceIn(0, MAX_MARGIN)
+        set(value) = prefs.edit().putInt("safe_margin", value.coerceIn(0, MAX_MARGIN)).apply()
+
+    var aspectIndex: Int
+        get() = prefs.getInt("aspect", 0).coerceIn(0, AspectOption.entries.lastIndex)
+        set(value) = prefs.edit().putInt("aspect", Math.floorMod(value, AspectOption.entries.size)).apply()
+
+    /** Tamanho da imagem, em % da área disponível. */
+    var sizePercent: Int
+        get() = prefs.getInt("size", 100).coerceIn(MIN_SIZE, 100)
+        set(value) = prefs.edit().putInt("size", value.coerceIn(MIN_SIZE, 100)).apply()
+
+    var subtitleStyleIndex: Int
+        get() = prefs.getInt("sub_style", 0).coerceIn(0, SubtitlePreset.entries.lastIndex)
+        set(value) = prefs.edit().putInt("sub_style", Math.floorMod(value, SubtitlePreset.entries.size)).apply()
+
+    var subtitleSizeIndex: Int
+        get() = prefs.getInt("sub_size", 1).coerceIn(0, SUBTITLE_SIZES.lastIndex)
+        set(value) = prefs.edit().putInt("sub_size", value.coerceIn(0, SUBTITLE_SIZES.lastIndex)).apply()
+
+    val aspect: AspectOption get() = AspectOption.entries[aspectIndex]
+    val subtitleStyle: SubtitlePreset get() = SubtitlePreset.entries[subtitleStyleIndex]
+
+    fun reset() = prefs.edit().clear().apply()
+
+    companion object {
+        const val DEFAULT_MARGIN = 4
+        const val MAX_MARGIN = 10
+        const val MIN_SIZE = 50
+    }
+}

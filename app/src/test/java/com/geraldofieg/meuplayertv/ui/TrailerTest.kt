@@ -16,4 +16,12 @@ class TrailerTest {
         assertNull(Trailer.url(""))
         assertNull(Trailer.url("sem trailer"))
     }
+
+    @Test
+    fun `acha o codigo do video em links do YouTube`() {
+        assertEquals("BIhNsAtPbPI", Trailer.videoId("BIhNsAtPbPI"))
+        assertEquals("BIhNsAtPbPI", Trailer.videoId("https://www.youtube.com/watch?v=BIhNsAtPbPI&t=3"))
+        assertEquals("BIhNsAtPbPI", Trailer.videoId("https://youtu.be/BIhNsAtPbPI"))
+        assertNull(Trailer.videoId("sem trailer"))
+    }
 }

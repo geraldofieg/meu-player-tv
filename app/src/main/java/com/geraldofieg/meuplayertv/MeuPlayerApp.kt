@@ -9,6 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.debug.StallWatchdog
+import com.geraldofieg.meuplayertv.settings.SafeArea
+import com.geraldofieg.meuplayertv.settings.ScreenPrefs
+import com.geraldofieg.meuplayertv.ui.PlayerActivity
+import com.geraldofieg.meuplayertv.ui.TrailerActivity
 
 class MeuPlayerApp : Application() {
     override fun onCreate() {
@@ -30,7 +34,11 @@ class MeuPlayerApp : Application() {
         })
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(a: Activity, s: Bundle?) = AppLog.i("TELA", "${a.javaClass.simpleName} aberta")
-            override fun onActivityResumed(a: Activity) = AppLog.i("TELA", "${a.javaClass.simpleName} em uso")
+            override fun onActivityResumed(a: Activity) {
+                AppLog.i("TELA", "${a.javaClass.simpleName} em uso")
+                // Player e trailer ocupam a tela toda; as outras telas respeitam a margem de segurança.
+                if (a !is PlayerActivity && a !is TrailerActivity) SafeArea.apply(a, ScreenPrefs(a).safeMargin)
+            }
             override fun onActivityDestroyed(a: Activity) = AppLog.i("TELA", "${a.javaClass.simpleName} fechada")
             override fun onActivityStarted(a: Activity) = Unit
             override fun onActivityPaused(a: Activity) = Unit
