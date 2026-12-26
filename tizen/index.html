@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Meu Player TV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<object id="av" type="application/avplayer"></object>
+<video id="video"></video>
+<div id="sub"><span></span></div>
+<div id="app">
+  <div id="top">
+    <div class="btn tab" data-f="tab:live">Ao vivo</div>
+    <div class="btn tab" data-f="tab:movies">Filmes</div>
+    <div class="btn tab" data-f="tab:series">Séries</div>
+    <input id="search" class="btn" type="text" placeholder="Buscar" data-f="search">
+    <div class="btn" data-f="menu">⚙</div>
+  </div>
+  <div id="status"></div>
+  <div id="cats" class="list"></div>
+  <div id="items" class="list"></div>
+  <div id="hint">Segure OK para favoritar</div>
+</div>
+<div id="page"></div>
+<div id="hud"></div>
+<div id="banner"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="core.js"></script>
+<script src="player.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

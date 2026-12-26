@@ -13,6 +13,8 @@ data class Progress(
 /** Guarda no aparelho o ponto em que cada filme ou episódio foi interrompido. */
 class ProgressStore(context: Context) {
     private val prefs = context.getSharedPreferences("progress", Context.MODE_PRIVATE)
+    /** O que saiu do "continuar assistindo" e quando, para sair também nos outros aparelhos. */
+    private val removed = context.getSharedPreferences("progress_removed", Context.MODE_PRIVATE)
 
     fun get(id: String): Progress? = prefs.getString(PREFIX + id, null)?.let(::decode)
 
@@ -20,10 +22,35 @@ class ProgressStore(context: Context) {
         prefs.edit()
             .putString(PREFIX + id, encode(Progress(positionMs, durationMs, System.currentTimeMillis(), parentId)))
             .apply()
+        removed.edit().remove(id).apply()
     }
 
     fun clear(id: String) {
+        if (!prefs.contains(PREFIX + id)) return
         prefs.edit().remove(PREFIX + id).apply()
+        removed.edit().putLong(id, System.currentTimeMillis()).apply()
+    }
+
+    /** Tudo o que a sincronização manda: posições e remoções (posição 0). */
+    fun state(): Map<String, Progress> =
+        removed.all.mapNotNull { (id, at) -> (at as? Long)?.let { id to Progress(0, 0, it) } }.toMap() + all()
+
+    /** Aplica o que veio de outro aparelho, só onde for mais novo. Devolve se algo mudou. */
+    fun applyRemote(remote: Map<String, Progress>): Boolean {
+        val local = state()
+        var changed = false
+        remote.forEach { (id, p) ->
+            if (p.updatedAt <= (local[id]?.updatedAt ?: 0L)) return@forEach
+            if (p.positionMs <= 0) {
+                prefs.edit().remove(PREFIX + id).apply()
+                removed.edit().putLong(id, p.updatedAt).apply()
+            } else {
+                prefs.edit().putString(PREFIX + id, encode(p)).apply()
+                removed.edit().remove(id).apply()
+            }
+            changed = true
+        }
+        return changed
     }
 
     fun all(): Map<String, Progress> = buildMap {

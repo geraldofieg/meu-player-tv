@@ -1,4 +1,7 @@
 ## Nova versão
+- Favoritos e "continuar assistindo" sincronizados entre aparelhos (Fire TV, celular e TV Samsung). Engrenagem → "Sincronizar favoritos entre aparelhos" e digite o mesmo código da casa em todos. É um recurso particular do Geraldo: quem não tem o código não precisa fazer nada, e o app segue igual.
+
+## Versão 0.1.72 • 26/12/2026
 - A telinha no canto foi retirada: o servidor só permite 1 canal por vez na conta, então não dá para ver dois canais ao mesmo tempo.
 - O botão Menu (≡) volta a abrir os ajustes de tela e legenda, como antes.
 - A linha com o número de canais permitidos saiu da engrenagem.

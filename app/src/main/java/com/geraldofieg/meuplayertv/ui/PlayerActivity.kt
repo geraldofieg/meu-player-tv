@@ -26,6 +26,7 @@ import androidx.media3.ui.PlayerView
 import com.geraldofieg.meuplayertv.R
 import androidx.media3.common.C
 import com.geraldofieg.meuplayertv.data.Progress
+import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ProgressStore
 import com.geraldofieg.meuplayertv.data.XtreamClient
 import com.geraldofieg.meuplayertv.debug.AppLog
@@ -183,6 +184,8 @@ class PlayerActivity : AppCompatActivity() {
         player?.release()
         player = null
         super.onStop()
+        // Saiu do vídeo (ou desligou a TV): manda a posição para os outros aparelhos.
+        CloudSync.sync(this)
     }
 
     /**
