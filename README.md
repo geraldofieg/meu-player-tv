@@ -43,8 +43,14 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
 - **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.
 - O app sempre começa em **Ao vivo → Favoritos**, com o primeiro canal selecionado: ao abrir, ao ligar a TV e ao voltar pelo botão Home.
+- As duas colunas têm uma **barrinha de rolagem** à direita, que mostra em que altura da lista você está.
+- Ao voltar de um canal, filme ou série, o item que estava sendo assistido já volta **selecionado**.
 - Na lista, **▼ no último item volta para o primeiro** do mesmo grupo. Segurando ▼, a lista para no último. Para trocar de grupo, use a seta para a esquerda.
 - Engrenagem → **Restaurar favoritos do Geraldo (25 canais)**: recoloca os favoritos de Ao vivo da versão antiga, procurando pelo nome do canal. Soma aos favoritos que já existem e some do menu depois de usado.
+
+### Canal ao vivo
+
+Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. **OK** mostra os controles; com eles na tela, as setas andam pelos botões.
 
 ### Filme
 

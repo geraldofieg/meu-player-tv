@@ -80,6 +80,10 @@ class MainActivity : AppCompatActivity() {
     private var loadJob: Job? = null
     private var tab = Tab.LIVE
     private var openedSetupWithoutProfile = false
+    /** Itens que estão na lista da direita agora. */
+    private var shownItems: List<TvContent> = emptyList()
+    /** Item aberto por último; ao voltar, o foco volta nele (ou no canal para onde o player mudou). */
+    private var lastOpenedId: String? = null
     private val updates by lazy { UpdateFlow(this) }
     private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val updateTick = object : Runnable {
@@ -164,6 +168,8 @@ class MainActivity : AppCompatActivity() {
     /** Volta para Ao vivo → Favoritos (ou o grupo padrão, se ainda não houver favoritos). */
     private fun goToStart() {
         AppLog.i("TELA", "recomeçando em Ao vivo → Favoritos")
+        lastOpenedId = null
+        LiveQueue.lastWatchedId = null
         tab = Tab.LIVE
         selectedCategory.clear()
         if (searchQuery.isNotEmpty()) {
@@ -174,6 +180,20 @@ class MainActivity : AppCompatActivity() {
         if (catalog != null) render()
         focusFirstItemSoon()
     }
+
+    /** Ao voltar do player ou da ficha, deixa selecionado o item que estava sendo assistido. */
+    private fun returnFocusToLastOpened() {
+        val id = LiveQueue.lastWatchedId?.takeIf { lastOpenedIsLive } ?: lastOpenedId ?: return
+        val index = shownItems.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        val manager = list.layoutManager
+        val offset = list.height / 3
+        if (manager is LinearLayoutManager) manager.scrollToPositionWithOffset(index, offset) else list.scrollToPosition(index)
+        list.postDelayed({ list.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus() }, 150)
+    }
+
+    private var lastOpenedIsLive = false
 
     private fun focusFirstItemSoon() {
         val list = findViewById<RecyclerView>(R.id.contentList)
@@ -217,7 +237,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         openedSetupWithoutProfile = false
-        if (profile != loadedProfile || catalog == null) load(profile) else render()
+        if (profile != loadedProfile || catalog == null) {
+            load(profile)
+        } else {
+            render()
+            returnFocusToLastOpened()
+        }
         // Procura versão nova ao abrir e a cada 6 horas, só nesta tela (nunca no meio de um vídeo).
         updateHandler.removeCallbacks(updateTick)
         updateHandler.post(updateTick)
@@ -437,6 +462,7 @@ class MainActivity : AppCompatActivity() {
         applyListStyle()
         adapter.showFavoriteMark = showStars
         adapter.submit(items, favoriteIds)
+        shownItems = items
         findViewById<RecyclerView>(R.id.contentList).scrollToPosition(0)
     }
 
@@ -455,6 +481,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openItem(item: TvContent) {
         AppLog.i("ABRIR", "${item.kind} remoto=${item.remoteId ?: item.seriesId}; ${AppLog.memory()}")
+        lastOpenedId = item.id
+        lastOpenedIsLive = item.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE
         if (item.seriesId != null) {
             startActivity(Intent(this, SeriesActivity::class.java).apply {
                 putExtra(SeriesActivity.EXTRA_SERIES_ID, item.seriesId)
@@ -480,8 +508,17 @@ class MainActivity : AppCompatActivity() {
             })
             return
         }
+        if (lastOpenedIsLive) {
+            // Canais do grupo aberto, para mudar de canal com as setas dentro do player.
+            LiveQueue.set(
+                shownItems.filter { it.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE && !it.streamUrl.isNullOrBlank() }
+                    .map { LiveChannel(it.id, it.name, it.streamUrl!!) },
+                item.id,
+            )
+        }
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_URL, item.streamUrl)
+            if (lastOpenedIsLive) putExtra(PlayerActivity.EXTRA_LIVE_ZAP, true)
             putExtra(PlayerActivity.EXTRA_NAME, item.name)
             // Canais ao vivo não guardam posição; listas M3U com filmes e séries guardam.
             if (item.kind != com.geraldofieg.meuplayertv.model.ContentKind.LIVE) putExtra(PlayerActivity.EXTRA_ID, item.id)

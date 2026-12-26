@@ -47,6 +47,12 @@ class PlayerActivity : AppCompatActivity() {
     private var resumeAt = 0L
     private var askedToResume = false
     private var waitingForChoice = false
+    /** Canal ao vivo: as setas trocam de canal na lista do grupo. */
+    private val liveZap by lazy { intent.getBooleanExtra(EXTRA_LIVE_ZAP, false) && LiveQueue.current() != null }
+    private var currentUrl: String? = null
+    private var banner: TextView? = null
+    private val hideBanner = Runnable { banner?.visibility = View.GONE }
+    private val tuneNow = Runnable { LiveQueue.current()?.let { tune(it) } }
     private val saver = object : Runnable {
         override fun run() {
             saveProgress()
@@ -63,11 +69,12 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
+        if (liveZap) addBanner()
     }
 
     override fun onStart() {
         super.onStart()
-        val url = intent.getStringExtra(EXTRA_URL)
+        val url = currentUrl ?: intent.getStringExtra(EXTRA_URL)
         if (url.isNullOrBlank()) {
             Toast.makeText(this, "O item não possui endereço de reprodução.", Toast.LENGTH_LONG).show()
             finish()
@@ -89,6 +96,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun startPlayback(url: String) {
+        currentUrl = url
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
@@ -163,12 +171,77 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         handler.removeCallbacks(saver)
+        handler.removeCallbacks(tuneNow)
         player?.let { resumeAt = it.currentPosition.coerceAtLeast(0) }
         saveProgress()
         findViewById<PlayerView>(R.id.playerView).player = null
         player?.release()
         player = null
         super.onStop()
+    }
+
+    /**
+     * Canal ao vivo, com os controles escondidos: ▲ ◀ vão para o canal de cima da lista, ▼ ▶ para o de baixo.
+     * Com os controles na tela (OK mostra), as setas andam pelos botões como antes.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (liveZap && event.action == KeyEvent.ACTION_DOWN) {
+            val step = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_CHANNEL_UP -> -1
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_CHANNEL_DOWN -> 1
+                else -> 0
+            }
+            val controlsVisible = findViewById<PlayerView>(R.id.playerView).isControllerFullyVisible
+            if (step != 0 && !controlsVisible) {
+                zap(if (event.keyCode == KeyEvent.KEYCODE_CHANNEL_UP) -1 else step)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** Mostra o nome do canal na hora; só troca o vídeo quando o usuário para de apertar (evita travar). */
+    private fun zap(step: Int) {
+        val next = LiveQueue.move(step) ?: return
+        showBanner(next)
+        handler.removeCallbacks(tuneNow)
+        handler.postDelayed(tuneNow, ZAP_DELAY_MS)
+    }
+
+    private fun tune(channel: LiveChannel) {
+        if (channel.url == currentUrl) return
+        AppLog.i("PLAYER", "trocando de canal pela seta (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
+        title = channel.name
+        currentUrl = channel.url
+        player?.apply {
+            setMediaItem(MediaItem.fromUri(channel.url))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    private fun addBanner() {
+        val view = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xCC10131A.toInt())
+            textSize = 20f
+            setPadding(32, 16, 32, 16)
+            visibility = View.GONE
+        }
+        val margin = (resources.displayMetrics.heightPixels * 0.06f).toInt()
+        addContentView(view, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.START).apply {
+            setMargins(margin, margin, margin, margin)
+        })
+        banner = view
+        LiveQueue.current()?.let { showBanner(it) }
+    }
+
+    private fun showBanner(channel: LiveChannel) {
+        val view = banner ?: return
+        view.text = "${LiveQueue.index + 1}/${LiveQueue.channels.size}  ${channel.name}\n▲ ◀ canal anterior   ▼ ▶ próximo canal"
+        view.visibility = View.VISIBLE
+        handler.removeCallbacks(hideBanner)
+        handler.postDelayed(hideBanner, BANNER_MS)
     }
 
     /** Tecla Menu do controle abre os ajustes de tela e legenda. */
@@ -267,6 +340,10 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_ID = "stream_item_id"
         /** Id da série, quando o item é um episódio. */
         const val EXTRA_PARENT_ID = "stream_parent_id"
+        /** Canal ao vivo aberto de uma lista: liga a troca de canal pelas setas. */
+        const val EXTRA_LIVE_ZAP = "stream_live_zap"
         private const val SAVE_EVERY_MS = 10_000L
+        private const val ZAP_DELAY_MS = 600L
+        private const val BANNER_MS = 4_000L
     }
 }
