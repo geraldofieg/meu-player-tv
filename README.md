@@ -1,8 +1,23 @@
 # Meu Player TV
 
-Aplicativo pessoal para **Fire TV / Fire Stick** que reproduz listas de IPTV autorizadas pelo usuário. Foi feito para uso próprio e organiza canais, filmes e séries em categorias, com guia de programação, sinopse, trailer, busca, favoritos e ajustes de tela pensados para uma TV que corta as bordas da imagem.
+Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Tizen)** que reproduz listas de IPTV autorizadas pelo usuário. Foi feito para uso próprio e organiza canais, filmes e séries em categorias, com guia de programação, sinopse, trailer, busca, favoritos e ajustes de tela pensados para uma TV que corta as bordas da imagem.
 
 > **Uso legal.** Use apenas transmissões próprias, de domínio público ou para as quais você tenha autorização. O aplicativo não fornece, vende nem procura conteúdo. Nenhum canal, servidor, lista, usuário ou senha vem incluído no código.
+
+## Regra obrigatória: toda alteração vale para as duas versões
+
+O app existe em **duas versões**, e **toda alteração no aplicativo tem que ser feita nas duas, na mesma entrega**:
+
+| Versão | Pasta | Onde roda | Como a atualização chega |
+| --- | --- | --- | --- |
+| APK (Android) | `app/` | Fire Stick e celular | Publicar pelo workflow **Compilar APK** (`workflow_dispatch`); o app avisa e instala |
+| Tizen | `tizen/` | TV Samsung | Gerar o `MeuPlayerTV.wgt` e instalar pelo celular com o Apps2Samsung |
+
+Antes de encerrar uma mudança: alterar `app/` **e** `tizen/`, anotar as novidades nas duas (`app/src/main/assets/novidades.md` e `NEWS`/`VERSION` em `tizen/app.js`, além de `version` em `tizen/config.xml`), publicar o APK e gerar o instalador Tizen. Se algo não puder ser feito em uma das versões, avisar o Geraldo e anotar em `tizen/README.md`.
+
+## Sincronização de favoritos (recurso particular)
+
+Favoritos e "continuar assistindo" são sincronizados pelo Realtime Database do projeto Firebase **meu-player** (plano gratuito Spark), em `casas/<código>`. Engrenagem → **Sincronizar favoritos entre aparelhos** e digite o código em cada aparelho. Sem código, nada é enviado e o app funciona como antes. Usuário e senha do IPTV não são enviados. O código fica só nos aparelhos e nas regras do banco: **nunca gravar o código no repositório**.
 
 ## Resumo do que o app faz
 
@@ -166,7 +181,7 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 
 - Servidores Xtream diferentes podem ter variações que o app ainda não cobre. Se uma lista não carregar, a mensagem de erro mostra o começo da resposta do servidor, com usuário e senha escondidos.
 - O trailer embutido depende do navegador interno do Fire Stick e de o vídeo permitir exibição fora do YouTube.
-- A posição de "continuar assistindo" e os favoritos ficam só no aparelho. Desinstalar o app apaga tudo.
+- Sem o código de sincronização, a posição de "continuar assistindo" e os favoritos ficam só no aparelho, e desinstalar o app apaga tudo.
 - A release e o arquivo continuam com o nome `v0.1.0` para o link do Downloader não mudar. A versão real (`0.1.N`) aparece no app e no `version.json`.
 - **Um canal por vez.** A conta no servidor permite só 1 conexão ao mesmo tempo. Por isso não há telinha no canto (PIP) nem tela dividida: a versão 0.1.66 testou a telinha, o servidor cortou o segundo canal, e ela foi retirada na 0.1.72. Se duas pessoas usarem o mesmo login ao mesmo tempo, quem abre um canal derruba o outro. Para mudar isso, o dono do servidor precisa aumentar o limite da conta.
 

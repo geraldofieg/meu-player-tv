@@ -137,11 +137,11 @@ function refreshAfterSync(changed) {
 }
 function syncNow() { Sync.onChange = refreshAfterSync; Sync.run(refreshAfterSync); }
 function openSync() {
-  openModal('<h2>Código da casa (o mesmo em todos os aparelhos)</h2><label>Pelo menos 8 letras ou números</label><input id="code" type="text" value="' + esc(Sync.code()) + '">' +
+  openModal('<h2>Código da casa (o mesmo em todos os aparelhos)</h2><label>O mesmo código das regras do banco</label><input id="code" type="text" autocapitalize="off" autocorrect="off" value="' + esc(Sync.code()) + '">' +
     btn('save', 'Salvar e sincronizar') + btn('cancel', 'Cancelar'), {
       save: function () {
         var c = $('modal').querySelector('#code').value.trim();
-        if (c && c.length < 8) return toast('O código precisa ter pelo menos 8 letras ou números.');
+        if (!Sync.validCode(c)) return toast('O código não pode ter . $ # [ ] nem /');
         Store.set('synccode', c); closeModal();
         Sync.run(function (changed, error) { toast(error ? 'Não consegui sincronizar: ' + error : 'Sincronizado com os outros aparelhos.'); refreshAfterSync(changed); });
       },

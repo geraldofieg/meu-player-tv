@@ -90,32 +90,48 @@ var Progress = {
 
 /* Favoritos e "continuar assistindo" iguais em todos os aparelhos. Usuário e senha do IPTV não são enviados. */
 var Sync = {
-  url: 'https://minhas-financas-kappa-six.vercel.app/api/tv', busy: false, again: false,
+  /* Realtime Database do projeto "meu-player". As regras só abrem casas/<código>; o código nunca fica no repositório. */
+  base: 'https://meu-player-977a3-default-rtdb.firebaseio.com/casas/', busy: false, again: false,
   code: function () { return Store.get('synccode', ''); },
+  validCode: function (c) { return !/[.$#\[\]\/]/.test(c); },
   run: function (done) {
     var code = Sync.code();
     if (!code) return;
     if (Sync.busy) { Sync.again = true; return; }
     Sync.busy = true;
-    var x = new XMLHttpRequest(), ended = false;
+    var url = Sync.base + encodeURIComponent(code) + '.json';
     function end(changed, error) {
-      if (ended) return; ended = true; Sync.busy = false;
+      Sync.busy = false;
       if (error) Log.add('SYNC', 'não sincronizou: ' + error);
       if (done) done(changed, error);
       if (Sync.again) { Sync.again = false; Sync.run(Sync.onChange); }
     }
-    x.open('POST', Sync.url, true);
-    x.timeout = 20000;
-    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-    x.onload = function () {
-      var v = null;
-      try { v = JSON.parse(x.responseText); } catch (e) {}
-      if (x.status !== 200 || !v) return end(false, (v && v.erro) || 'o servidor respondeu com HTTP ' + x.status);
-      var a = Fav.applyRemote(v.fav || {}), b = Progress.applyRemote(v.prog || {});
-      end(a || b);
-    };
-    x.onerror = x.ontimeout = function () { end(false, 'sem conexão'); };
-    x.send(JSON.stringify({ codigo: code, fav: Fav.state(), prog: Progress.state() }));
+    function call(method, body, ok, fail) {
+      var x = new XMLHttpRequest(), ended = false;
+      function err(m) { if (!ended) { ended = true; fail(m); } }
+      x.open(method, url, true);
+      x.timeout = 20000;
+      if (body) x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () {
+        var v;
+        if (x.status === 401 || x.status === 403) return err('o código não confere com o do banco');
+        if (x.status !== 200) return err('o servidor respondeu com HTTP ' + x.status);
+        try { v = JSON.parse(x.responseText); } catch (e) { return err('resposta inválida do banco'); }
+        ended = true; ok(v || {});
+      };
+      x.onerror = x.ontimeout = function () { err('sem conexão'); };
+      x.send(body);
+    }
+    /* 1) busca e aplica o que for mais novo; 2) manda só o que o aparelho tem de mais novo. */
+    call('GET', null, function (v) {
+      var fav = v.fav || {}, prog = v.prog || {};
+      var a = Fav.applyRemote(fav), b = Progress.applyRemote(prog), changed = a || b;
+      var out = {}, n = 0, f = Fav.state(), p = Progress.state();
+      Object.keys(f).forEach(function (id) { if (!fav[id] || f[id][1] > fav[id][1]) { out['fav/' + id] = f[id]; n++; } });
+      Object.keys(p).forEach(function (id) { if (!prog[id] || p[id][2] > prog[id][2]) { out['prog/' + id] = p[id]; n++; } });
+      if (!n) return end(changed);
+      call('PATCH', JSON.stringify(out), function () { end(changed); }, function (m) { end(changed, m); });
+    }, function (m) { end(false, m); });
   }
 };
 

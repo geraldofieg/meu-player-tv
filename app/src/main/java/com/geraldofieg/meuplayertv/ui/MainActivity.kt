@@ -1,5 +1,6 @@
 package com.geraldofieg.meuplayertv.ui
 
+import android.text.InputType
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -274,16 +275,18 @@ class MainActivity : AppCompatActivity() {
     private fun askSyncCode() {
         val input = EditText(this).apply {
             setText(CloudSync.code(this@MainActivity))
-            hint = "pelo menos 8 letras ou números"
+            hint = "o mesmo código das regras do banco"
             setSingleLine()
+            // Sem maiúscula automática nem corretor no teclado do celular.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
         }
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Código da casa (o mesmo em todos os aparelhos)")
             .setView(input)
             .setPositiveButton("Salvar e sincronizar") { _, _ ->
                 val code = input.text.toString().trim()
-                if (code.isNotEmpty() && code.length < 8) {
-                    Toast.makeText(this, "O código precisa ter pelo menos 8 letras ou números.", Toast.LENGTH_LONG).show()
+                if (!CloudSync.validCode(code)) {
+                    Toast.makeText(this, "O código não pode ter . $ # [ ] nem /", Toast.LENGTH_LONG).show()
                 } else {
                     CloudSync.setCode(this, code)
                     if (code.isNotEmpty()) syncNow(showResult = true)

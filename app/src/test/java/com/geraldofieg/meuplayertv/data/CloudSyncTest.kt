@@ -19,4 +19,18 @@ class CloudSyncTest {
         )
         assertEquals(state, CloudSync.decodeProgress(JSONObject(CloudSync.encodeProgress(state).toString())))
     }
+
+    @Test
+    fun soMandaOQueForMaisNovoQueANuvem() {
+        val local = mapOf("a" to (true to 1L), "b" to (false to 900L), "c" to (true to 5L))
+        val remote = mapOf("a" to (true to 1L), "b" to (true to 500L))
+        assertEquals(setOf("b", "c"), CloudSync.newer(local, remote) { it.second }.keys)
+    }
+
+    @Test
+    fun codigoRecusaCaracteresProibidos() {
+        assertEquals(true, CloudSync.validCode("abc123def456"))
+        assertEquals(false, CloudSync.validCode("abc/123"))
+        assertEquals(false, CloudSync.validCode("abc.123"))
+    }
 }
