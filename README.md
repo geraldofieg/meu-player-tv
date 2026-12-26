@@ -12,7 +12,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
-| TV Samsung 65" (sala) | Tizen 1.2.0 | Instalada com Apps2Samsung, sincronização ligada. Falta ver uma atualização automática chegar pela primeira vez |
+| TV Samsung 65" (sala) | Tizen 1.3.0 publicada (instalada como 1.2.0) | Instalada com Apps2Samsung, sincronização ligada. Falta ver uma atualização automática chegar pela primeira vez |
 | Celular | APK | Instalado; a 0.1.85 (abre deitado) está publicada |
 | Fire Stick (quarto) | APK | Falta atualizar para a 0.1.85 e digitar o código de sincronização |
 
@@ -75,7 +75,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 - Linha de cima: **Ao vivo | Filmes | Séries | Buscar | engrenagem**.
 - A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte**, **Sincronizar favoritos entre aparelhos**, **Novidades das versões** e **Procurar atualização**.
 - No celular o app abre sempre deitado.
-- **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app mostra uma vez o que mudou. O texto fica em `app/src/main/assets/novidades.md`.
+- **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app (APK e TV Samsung) mostra uma vez **tudo o que mudou desde a última versão que a pessoa tinha**, mesmo que ela tenha pulado várias. O texto fica em `app/src/main/assets/novidades.md`.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
 - **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.
@@ -239,3 +239,4 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 16. 0.1.81: versão para TV Samsung (Tizen) e sincronização de favoritos e "continuar assistindo" pelo Firebase **meu-player**.
 17. Tizen 1.2.0: a TV Samsung passa a se atualizar sozinha ao abrir.
 18. 0.1.85: no celular o app abre sempre deitado.
+19. Depois da 0.1.85 (e Tizen 1.3.0): o aviso de novidades junta todas as versões que a pessoa ainda não tinha visto.

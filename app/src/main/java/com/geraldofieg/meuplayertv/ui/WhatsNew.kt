@@ -16,6 +16,7 @@ import com.geraldofieg.meuplayertv.update.AppUpdate
 object WhatsNew {
     private const val NEW_TITLE = "Nova versão"
     private const val SEEN_KEY = "seen_version_code"
+    private val VERSION_NUMBER = Regex("""0\.1\.(\d+)""")
 
     data class Section(val title: String, val items: List<String>)
 
@@ -49,7 +50,7 @@ object WhatsNew {
     /** Engrenagem → Novidades das versões: mostra o histórico todo. */
     fun showAll(activity: AppCompatActivity) = show(activity, "Novidades das versões", sections(activity))
 
-    /** Depois de atualizar, mostra uma vez o que mudou na versão instalada. */
+    /** Depois de atualizar, mostra uma vez tudo o que mudou desde a última versão vista. */
     fun showIfUpdated(activity: AppCompatActivity) {
         val prefs = activity.getSharedPreferences("novidades", Context.MODE_PRIVATE)
         val installed = AppUpdate.installedCode(activity)
@@ -59,8 +60,20 @@ object WhatsNew {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
         val wasUpdated = info.lastUpdateTime > info.firstInstallTime
         if (installed <= seen || (seen < 0 && !wasUpdated)) return
-        val latest = sections(activity).take(1)
-        if (latest.isNotEmpty()) show(activity, "O que mudou nesta versão", latest)
+        val news = unseen(sections(activity), seen)
+        if (news.isNotEmpty()) show(activity, "O que há de novo", news)
+    }
+
+    /**
+     * Tudo o que entrou depois da última versão que a pessoa já tinha visto, da mais nova para a mais antiga.
+     * A primeira seção é a versão instalada. Sem registro da anterior, mostra só a instalada.
+     */
+    fun unseen(sections: List<Section>, seen: Long): List<Section> {
+        if (seen < 0) return sections.take(1)
+        return sections.take(1) + sections.drop(1).takeWhile { section ->
+            val number = VERSION_NUMBER.find(section.title)?.groupValues?.get(1)?.toLongOrNull()
+            number != null && number > seen
+        }
     }
 
     private fun show(activity: AppCompatActivity, heading: String, list: List<Section>) {

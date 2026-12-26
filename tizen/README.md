@@ -16,4 +16,4 @@ Instalação: TV em modo desenvolvedor (Apps → 12345) e Apps2Samsung. A assina
 
 O `.wgt` não fica guardado no repositório: gere-o de novo com o comando acima quando precisar.
 
-Ainda sem trailer. A 1.2.0 foi instalada e abriu na TV do Geraldo (Samsung 65" Crystal UHD) em 26/12/2026. A atualização automática foi testada só em navegador com servidor simulado; falta confirmar na TV na primeira mudança publicada.
+Ainda sem trailer. A 1.3.0 passa a mostrar, uma vez depois de atualizar, tudo o que mudou desde a versão anterior (▲ ▼ rolam o texto). A 1.2.0 foi instalada e abriu na TV do Geraldo (Samsung 65" Crystal UHD) em 26/12/2026. A atualização automática foi testada só em navegador com servidor simulado; falta confirmar na TV na primeira mudança publicada.
