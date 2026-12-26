@@ -51,7 +51,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 
 ### Canal ao vivo
 
-Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. **OK** mostra os controles; com eles na tela, as setas andam pelos botões. Isso vale só para canais ao vivo: em filmes e séries as setas continuam voltando e adiantando o vídeo.
+Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. Os botões de pause e avançar não aparecem sozinhos ao trocar de canal, para dar para trocar de novo na hora. **OK** mostra os controles; com eles na tela, as setas andam pelos botões. Isso vale só para canais ao vivo: em filmes e séries as setas continuam voltando e adiantando o vídeo.
 
 ### Filme
 
@@ -167,7 +167,8 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 - Servidores Xtream diferentes podem ter variações que o app ainda não cobre. Se uma lista não carregar, a mensagem de erro mostra o começo da resposta do servidor, com usuário e senha escondidos.
 - O trailer embutido depende do navegador interno do Fire Stick e de o vídeo permitir exibição fora do YouTube.
 - A posição de "continuar assistindo" e os favoritos ficam só no aparelho. Desinstalar o app apaga tudo.
-- O número de versão do APK ainda é `0.1.0`, e a release mantém essa marca mesmo com os recursos novos.
+- A release e o arquivo continuam com o nome `v0.1.0` para o link do Downloader não mudar. A versão real (`0.1.N`) aparece no app e no `version.json`.
+- **Um canal por vez.** A conta no servidor permite só 1 conexão ao mesmo tempo. Por isso não há telinha no canto (PIP) nem tela dividida: a versão 0.1.66 testou a telinha, o servidor cortou o segundo canal, e ela foi retirada na 0.1.72. Se duas pessoas usarem o mesmo login ao mesmo tempo, quem abre um canal derruba o outro. Para mudar isso, o dono do servidor precisa aumentar o limite da conta.
 
 ## Itens fora do app, no repositório
 
@@ -185,3 +186,9 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 7. Continuar de onde parou.
 8. Tela principal compacta com menu na engrenagem.
 9. Servidor Xtream padrão preenchido na configuração.
+10. Trailer volta a tocar dentro do app (o YouTube exigia a identificação do app) e log detalhado do trailer.
+11. 0.1.53: lacre fixo do APK, aviso de versão nova com atualização por cima, lista em loop, início em Ao vivo → Favoritos e restaurar favoritos do Geraldo.
+12. 0.1.55: barrinha de rolagem, foco volta no item assistido e troca de canal pelas setas no Ao vivo.
+13. 0.1.59: engrenagem do player com tela e legenda (e idioma do áudio) e Novidades das versões.
+14. 0.1.63: controles não aparecem sozinhos ao trocar de canal.
+15. 0.1.66 a 0.1.72: teste da telinha no canto (PIP) e do limite de conexões; retirada por o servidor permitir 1 canal por vez.
