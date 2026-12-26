@@ -4,6 +4,20 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 > **Uso legal.** Use apenas transmissões próprias, de domínio público ou para as quais você tenha autorização. O aplicativo não fornece, vende nem procura conteúdo. Nenhum canal, servidor, lista, usuário ou senha vem incluído no código.
 
+## Comece por aqui (para quem for dar continuidade)
+
+**Regra: toda mudança atualiza este README** (e o `tizen/README.md`, se tocar a versão Samsung), na mesma entrega. O Geraldo não é programador: responder em português do Brasil, sem jargão, e avisar sobre custo e sobre o que muda no uso.
+
+**Situação em 26/12/2026:**
+
+| Onde | Versão | Estado |
+| --- | --- | --- |
+| TV Samsung 65" (sala) | Tizen 1.2.0 | Instalada com Apps2Samsung, sincronização ligada. Falta ver uma atualização automática chegar pela primeira vez |
+| Celular | APK | Instalado; a 0.1.85 (abre deitado) está publicada |
+| Fire Stick (quarto) | APK | Falta atualizar para a 0.1.85 e digitar o código de sincronização |
+
+Os favoritos de filmes que já estão no Fire Stick sobem para a nuvem na primeira sincronização dele; as listas se somam.
+
 ## Regra obrigatória: toda alteração vale para as duas versões
 
 O app existe em **duas versões**, e **toda alteração no aplicativo tem que ser feita nas duas, na mesma entrega**:
@@ -17,7 +31,13 @@ Antes de encerrar uma mudança: alterar `app/` **e** `tizen/`, anotar as novidad
 
 ## Sincronização de favoritos (recurso particular)
 
-Favoritos e "continuar assistindo" são sincronizados pelo Realtime Database do projeto Firebase **meu-player** (plano gratuito Spark), em `casas/<código>`. Engrenagem → **Sincronizar favoritos entre aparelhos** e digite o código em cada aparelho. Sem código, nada é enviado e o app funciona como antes. Usuário e senha do IPTV não são enviados. O código fica só nos aparelhos e nas regras do banco: **nunca gravar o código no repositório**.
+Favoritos e "continuar assistindo" são sincronizados pelo Realtime Database do projeto Firebase **meu-player** (plano gratuito Spark), em `casas/<código>`. Engrenagem → **Sincronizar favoritos entre aparelhos** e digite o código em cada aparelho. Sem código, nada é enviado e o app funciona como antes (é o caso dos 2 colegas que usam o APK).
+
+- **Quando sincroniza:** ao abrir o app ou voltar à tela principal, ao favoritar ou desfavoritar e ao sair de um vídeo (envia o ponto onde parou). Não há conferência de tempos em tempos.
+- **Regras do banco** (Realtime Database, us-central1; `SEU-CODIGO` é trocado só no console, na conta pessoal do Geraldo): `".read": false`, `".write": false` na raiz e `true` apenas em `casas/SEU-CODIGO`.
+- **Junção:** por item, vale a mudança mais nova; desfavoritar também se propaga. Lógica em `data/CloudSync.kt` e em `Sync` de `tizen/core.js`.
+- O "Minhas Finanças" não participa: o projeto Firebase é só do player.
+ Usuário e senha do IPTV não são enviados. O código fica só nos aparelhos e nas regras do banco: **nunca gravar o código no repositório**.
 
 ## Resumo do que o app faz
 
@@ -53,7 +73,8 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 ### Tela principal
 
 - Linha de cima: **Ao vivo | Filmes | Séries | Buscar | engrenagem**.
-- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte**, **Novidades das versões** e **Procurar atualização**.
+- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte**, **Sincronizar favoritos entre aparelhos**, **Novidades das versões** e **Procurar atualização**.
+- No celular o app abre sempre deitado.
 - **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app mostra uma vez o que mudou. O texto fica em `app/src/main/assets/novidades.md`.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
@@ -112,6 +133,14 @@ O log anota:
 - tempo e tamanho das respostas do servidor, carregamento da lista, buscas, ficha do filme, trailer e mudanças de ajuste.
 
 Usuário e senha são trocados por `***` antes de gravar. O arquivo fica em `Android/data/com.geraldofieg.meuplayertv/files/meu-player-tv-log.txt` no aparelho.
+
+## Instalação no celular Android
+
+Baixe `https://github.com/geraldofieg/meu-player-tv/releases/download/v0.1.0/meu-player-tv-v0.1.0.apk` no celular, toque no arquivo e permita instalar dessa fonte. As atualizações chegam pelo próprio app.
+
+## Instalação na TV Samsung
+
+Ver `tizen/README.md`.
 
 ## Instalação no Fire Stick
 
@@ -207,3 +236,6 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 13. 0.1.59: engrenagem do player com tela e legenda (e idioma do áudio) e Novidades das versões.
 14. 0.1.63: controles não aparecem sozinhos ao trocar de canal.
 15. 0.1.66 a 0.1.72: teste da telinha no canto (PIP) e do limite de conexões; retirada por o servidor permitir 1 canal por vez.
+16. 0.1.81: versão para TV Samsung (Tizen) e sincronização de favoritos e "continuar assistindo" pelo Firebase **meu-player**.
+17. Tizen 1.2.0: a TV Samsung passa a se atualizar sozinha ao abrir.
+18. 0.1.85: no celular o app abre sempre deitado.
