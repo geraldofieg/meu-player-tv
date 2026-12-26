@@ -1,29 +1,169 @@
 # Meu Player TV
 
-Aplicativo pessoal para Fire TV que reproduz fontes IPTV autorizadas pelo usuário.
+Aplicativo pessoal para **Fire TV / Fire Stick** que reproduz listas de IPTV autorizadas pelo usuário. Foi feito para uso próprio e organiza canais, filmes e séries em categorias, com guia de programação, sinopse, trailer, busca, favoritos e ajustes de tela pensados para uma TV que corta as bordas da imagem.
 
-## Recursos da primeira versão
+> **Uso legal.** Use apenas transmissões próprias, de domínio público ou para as quais você tenha autorização. O aplicativo não fornece, vende nem procura conteúdo. Nenhum canal, servidor, lista, usuário ou senha vem incluído no código.
 
-- Login por **M3U/M3U8** ou **Xtream Codes**.
-- Abas **Ao vivo**, **Filmes**, **Séries** e **Favoritos**.
-- Temporadas e episódios fornecidos por servidores Xtream Codes.
-- Reprodução pelo Android Media3/ExoPlayer.
-- Navegação preparada para controle remoto.
-- Credenciais cifradas no aparelho com Android Keystore.
-- Nenhum canal, servidor, lista ou credencial incluído no aplicativo.
+## Resumo do que o app faz
 
-## Limitações
+| Área | O que tem |
+| --- | --- |
+| Fonte de conteúdo | Login por **Xtream Codes** ou lista **M3U/M3U8** |
+| Navegação | Abas **Ao vivo**, **Filmes** e **Séries**, com coluna de categorias à esquerda |
+| Organização | **Continuar assistindo**, **Favoritos** (separados por aba), **Todos** e as categorias do servidor, na ordem original e com contagem |
+| Busca | Campo de busca em cada aba, sem diferenciar acentos nem maiúsculas |
+| Ao vivo | Logo do canal, programa atual com barra de progresso e o próximo (EPG) |
+| Filmes | Grade de capas e tela de detalhes (sinopse, ano, gênero, duração, nota, direção, elenco) |
+| Séries | Capa, sinopse e elenco, mais episódios com imagem e resumo |
+| Trailer | Toca **dentro do app** (YouTube embutido) |
+| Reprodução | Player Media3/ExoPlayer, com **continuar de onde parou** |
+| Ajustes de tela | Margem de segurança, proporção do vídeo, tamanho da imagem |
+| Legenda | Seis estilos de cor/contorno/faixa e quatro tamanhos |
+| Diagnóstico | Log salvo no aparelho e vigia de travamentos |
 
-- Em listas M3U, a separação entre canais, filmes e séries depende do campo `group-title` e dos nomes fornecidos pela lista.
-- A versão `0.1.0` é um APK de teste. Ela não foi enviada à Amazon Appstore.
-- Servidores diferentes podem implementar variações incompatíveis da API Xtream Codes.
+## Como usar
 
-## Uso legal
+### Primeira configuração
 
-Use apenas transmissões próprias, de domínio público ou para as quais você tenha autorização. O aplicativo não fornece, vende nem procura conteúdo.
+1. Abra o app. Na primeira vez, a tela **Configurar fonte** aparece sozinha.
+2. Escolha **Xtream Codes**. O campo do servidor já vem com `http://livebr.in`, e dá para editar.
+3. Digite **usuário** e **senha** na TV. Eles ficam guardados no aparelho, cifrados pelo Android Keystore, e não vão para o código nem para o log.
+4. Toque em **Salvar e abrir**.
+
+Para usar uma lista **M3U**, escolha a opção M3U/M3U8 e cole o link completo.
+
+Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Configurar fonte**.
+
+### Tela principal
+
+- Linha de cima: **Ao vivo | Filmes | Séries | Buscar | engrenagem**.
+- A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico** e **Configurar fonte**.
+- Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
+- **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
+- **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.
+
+### Filme
+
+Ao abrir um filme aparece a ficha com **Assistir**, **Favoritar** e, quando o servidor informa, **▶ Trailer**.
+
+Controles do trailer: OK pausa e continua, ◀ ▶ voltam e avançam 10 segundos, Voltar fecha. Se o YouTube recusar tocar dentro do app, ou se o trailer não começar em 15 segundos, o app abre o aplicativo do YouTube.
+
+### Série
+
+A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à direita. Segure OK em um episódio para favoritar.
+
+### Continuar de onde parou
+
+- O app grava a posição de filmes e episódios a cada 10 segundos e ao sair.
+- Ao reabrir um item parado depois de 15 segundos, aparece **Continuar de HH:MM:SS** ou **Começar do início**.
+- Conta como terminado, e o registro é apagado, se faltar menos de 1 minuto ou se passou de 95%.
+- Canais ao vivo não guardam posição.
+
+### Ajustes de tela e legenda
+
+Abra pela engrenagem, pelo botão **Tela / Legenda** na barra do player ou pela tecla **Menu** do controle. As mudanças valem na hora e ficam salvas.
+
+| Ajuste | Opções |
+| --- | --- |
+| Margem de segurança | 0% a 10% (padrão 4%). Afasta menus, botões, tempo e legenda das bordas que a TV corta |
+| Proporção do vídeo | Automático (padrão), Forçar 16:9, Forçar 4:3, Forçar 21:9, Preencher a tela (corta as bordas), Esticar até as bordas |
+| Tamanho da imagem | 50% a 100%, de 5 em 5 |
+| Estilo da legenda | Branca com contorno preto, branca com sombra, branca sobre faixa preta, amarela com contorno, preta com contorno branco, preta sobre faixa clara |
+| Tamanho da legenda | Pequena, Média, Grande, Muito grande |
+
+O modo **Automático** mostra cada vídeo na proporção real: 16:9 para quem já é 16:9 e faixas pretas nos demais, sem esticar. As opções de forçar existem para quando o servidor entrega a proporção errada. O estilo de legenda só vale para legendas de texto; legendas em imagem não mudam.
+
+### Log de diagnóstico
+
+Engrenagem → **Ver log de diagnóstico**. Abre mostrando só os problemas, do mais novo para o mais antigo. **Ver tudo** mostra os eventos normais. **Limpar log** apaga tudo.
+
+O log anota:
+
+- travamentos da tela (mais de 2,5 s sem responder) com o ponto do código onde parou;
+- erros que fecham o app;
+- memória em uso e atividade do coletor de lixo;
+- pedidos de memória do Android e, no Android 11 ou mais novo, o motivo do último encerramento;
+- tempo e tamanho das respostas do servidor, carregamento da lista, buscas, ficha do filme, trailer e mudanças de ajuste.
+
+Usuário e senha são trocados por `***` antes de gravar. O arquivo fica em `Android/data/com.geraldofieg.meuplayertv/files/meu-player-tv-log.txt` no aparelho.
+
+## Instalação no Fire Stick
+
+O APK fica na [release v0.1.0](https://github.com/geraldofieg/meu-player-tv/releases/tag/v0.1.0), no arquivo `meu-player-tv-v0.1.0.apk`.
+
+1. Instale o app **Downloader** no Fire Stick.
+2. Digite no Downloader o endereço de download do APK, ou um código curto gerado em [go.aftvnews.com](https://go.aftvnews.com) para esse endereço. O código aponta para o endereço do arquivo, que não muda entre versões.
+3. Baixe e instale. Versões novas entram por cima da anterior e mantêm login, favoritos e posição dos filmes.
+4. Se aparecer **App não instalado**, desinstale o app antigo e instale de novo. Será preciso digitar usuário e senha outra vez.
+
+A release e o código de download só funcionam enquanto o repositório estiver **público**. Se ele virar privado, o Downloader deixa de conseguir baixar o arquivo.
+
+O app não foi publicado na Amazon Appstore. O APK é de teste (`debug`), assinado com a chave de teste que o GitHub Actions guarda em cache.
+
+## Como o app é montado
+
+| Pasta ou arquivo | Função |
+| --- | --- |
+| `data/XtreamClient.kt` | Lê a API Xtream: categorias, canais, filmes, séries, EPG curto, ficha de filme e de série |
+| `data/M3uParser.kt` | Lê listas M3U e separa canais, filmes e séries pelo nome e pelo grupo |
+| `data/ContentRepository.kt` | Escolhe entre Xtream e M3U |
+| `data/HttpSupport.kt` | Segue páginas de desvio em HTML/JavaScript e mascara credenciais em mensagens |
+| `data/SecureProfileStore.kt` | Guarda a fonte cifrada com o Android Keystore |
+| `data/FavoritesStore.kt` | Favoritos |
+| `data/ProgressStore.kt` | Posição de filmes e episódios |
+| `model/Models.kt` | Modelos de dados |
+| `ui/MainActivity.kt` | Tela principal: abas, categorias, busca, EPG sob demanda |
+| `ui/DetailsActivity.kt` | Ficha do filme |
+| `ui/SeriesActivity.kt` | Tela da série |
+| `ui/PlayerActivity.kt` | Player, retomada, proporção, tamanho e legenda |
+| `ui/TrailerActivity.kt`, `ui/Trailer.kt` | Trailer embutido (WebView com a API do YouTube) |
+| `ui/ScreenSettingsDialog.kt`, `settings/` | Janela de ajustes, preferências e margem de segurança |
+| `ui/SetupActivity.kt` | Configuração da fonte |
+| `ui/LogActivity.kt`, `debug/` | Tela de log, gravação em arquivo e vigia de travamento |
+| `MeuPlayerApp.kt` | Inicia o log, registra erros fatais e aplica a margem de segurança nas telas |
+
+Principais bibliotecas: Media3/ExoPlayer, OkHttp, Coil (imagens), RecyclerView e Kotlin Coroutines.
+
+## Pontos técnicos que importam
+
+- **Crachá do app (User-Agent).** Muitos servidores recusam aplicativos desconhecidos. O app se identifica como um navegador comum, tanto nas consultas à lista quanto no player. Isso resolveu o erro "formato inesperado" do início.
+- **Páginas de desvio.** Se o servidor responde com uma página HTML que redireciona por JavaScript, o app segue o desvio por até 3 saltos.
+- **Memória e desempenho.** A busca monta um índice de nomes uma única vez e filtra em segundo plano. Isso corrigiu o travamento com mais de 17 mil filmes. O EPG só é pedido para os canais visíveis, com no máximo 4 pedidos ao mesmo tempo, e fica em cache até o programa acabar.
+- **EPG, ficha e trailer** dependem da API Xtream. Em listas M3U essas informações não aparecem.
+- **Endereço padrão.** Só o servidor `http://livebr.in` vem preenchido na configuração. Usuário e senha nunca ficam no código.
 
 ## Compilação
 
-O workflow `Compilar APK` executa os testes e gera `app-debug.apk`. O artefato fica disponível na execução correspondente do GitHub Actions.
+O workflow `Compilar APK` (`.github/workflows/build-apk.yml`):
 
-Requisitos para compilação local: Java 17, Android SDK 35 e Gradle 8.10.2.
+- roda os testes e gera o `app-debug.apk` a cada push na `main` e em pull requests;
+- guarda o APK como artefato por 30 dias;
+- ao ser disparado manualmente (`workflow_dispatch`), apaga o APK antigo da release `v0.1.0`, envia o novo e mantém na descrição da release o link para copiar e gerar o código do Downloader.
+
+Requisitos para compilar localmente: Java 17, Android SDK 35 e Gradle 8.10.2.
+
+Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, categorias, EPG, ficha de filme, link do trailer, regras de "continuar assistindo" e mascaramento de credenciais no log.
+
+## Limitações conhecidas
+
+- Servidores Xtream diferentes podem ter variações que o app ainda não cobre. Se uma lista não carregar, a mensagem de erro mostra o começo da resposta do servidor, com usuário e senha escondidos.
+- O trailer embutido depende do navegador interno do Fire Stick e de o vídeo permitir exibição fora do YouTube.
+- A posição de "continuar assistindo" e os favoritos ficam só no aparelho. Desinstalar o app apaga tudo.
+- O número de versão do APK ainda é `0.1.0`, e a release mantém essa marca mesmo com os recursos novos.
+
+## Itens fora do app, no repositório
+
+- Na página de releases existe um **rascunho** chamado "APK Lotus (terceiros)", com um aplicativo de outra empresa baixado para estudo. Ele não faz parte do Meu Player TV, e rascunhos não aparecem para quem não tem acesso de edição. Convém apagá-lo antes de qualquer divulgação do repositório.
+- Existem branches antigos de trabalho (por exemplo `baixar-apk-lotus` e `lotus-ajustado`) que não são usados pelo app.
+
+## Histórico resumido
+
+1. Primeiro player com Xtream e M3U, abas e favoritos.
+2. Correção de conexão: crachá do app e leitura de respostas diferentes do servidor.
+3. Categorias do servidor em coluna e favoritos por aba.
+4. EPG, capas, sinopse, trailer e busca.
+5. Correção do travamento da busca e criação do log de diagnóstico.
+6. Ajustes de tela e legenda, trailer dentro do app e botões com seleção mais visível.
+7. Continuar de onde parou.
+8. Tela principal compacta com menu na engrenagem.
+9. Servidor Xtream padrão preenchido na configuração.
