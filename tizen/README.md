@@ -14,4 +14,6 @@ Gerar o instalador: `cd tizen && zip -X ../MeuPlayerTV.wgt config.xml index.html
 
 Instalação: TV em modo desenvolvedor (Apps → 12345) e Apps2Samsung. A assinatura é feita na instalação.
 
-Ainda sem trailer. Testado só em navegador com servidor simulado, não em TV.
+O `.wgt` não fica guardado no repositório: gere-o de novo com o comando acima quando precisar.
+
+Ainda sem trailer. A 1.2.0 foi instalada e abriu na TV do Geraldo (Samsung 65" Crystal UHD) em 26/12/2026. A atualização automática foi testada só em navegador com servidor simulado; falta confirmar na TV na primeira mudança publicada.
