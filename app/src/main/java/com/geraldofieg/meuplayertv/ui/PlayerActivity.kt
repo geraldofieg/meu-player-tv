@@ -27,6 +27,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.geraldofieg.meuplayertv.R
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import com.geraldofieg.meuplayertv.data.Progress
 import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ProgressStore
@@ -183,11 +184,26 @@ class PlayerActivity : AppCompatActivity() {
         }
         instance.playWhenReady = true
         player = instance
-        findViewById<PlayerView>(R.id.playerView).player = instance
+        findViewById<PlayerView>(R.id.playerView).player = if (liveZap && phone) channelButtons(instance) else instance
         // Adicionado depois do PlayerView, para a proporção escolhida valer sobre a automática.
         instance.addListener(sizeListener)
         applyScreenPrefs()
         if (itemId != null) handler.postDelayed(saver, SAVE_EVERY_MS)
+    }
+
+    /** Celular, ao vivo: as setas ⏮ ⏭ da barra do player viram canal anterior e próximo canal. */
+    private fun channelButtons(base: Player): Player = object : ForwardingPlayer(base) {
+        override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon()
+            .addAll(Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_NEXT)
+            .build()
+
+        override fun isCommandAvailable(command: Int): Boolean =
+            command == Player.COMMAND_SEEK_TO_PREVIOUS || command == Player.COMMAND_SEEK_TO_NEXT ||
+                super.isCommandAvailable(command)
+
+        override fun seekToPrevious() = zap(-1)
+
+        override fun seekToNext() = zap(1)
     }
 
     private fun askToResume(saved: Progress, onChoice: (Long) -> Unit) {
@@ -268,7 +284,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Mostra o nome do canal na hora; só troca o vídeo quando o usuário para de apertar (evita travar). */
     private fun zap(step: Int) {
         val next = LiveQueue.move(step) ?: return
-        findViewById<PlayerView>(R.id.playerView).hideController()
+        if (!phone) findViewById<PlayerView>(R.id.playerView).hideController()
         showBanner(next)
         handler.removeCallbacks(tuneNow)
         handler.postDelayed(tuneNow, ZAP_DELAY_MS)
@@ -279,7 +295,7 @@ class PlayerActivity : AppCompatActivity() {
         AppLog.i("PLAYER", "trocando de canal pela seta (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
         title = channel.name
         currentUrl = channel.url
-        findViewById<PlayerView>(R.id.playerView).hideController()
+        if (!phone) findViewById<PlayerView>(R.id.playerView).hideController()
         player?.apply {
             setMediaItem(MediaItem.fromUri(channel.url))
             prepare()
