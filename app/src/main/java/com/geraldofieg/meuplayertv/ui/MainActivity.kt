@@ -600,6 +600,7 @@ class MainActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadedProfile = profile
         catalog = null
+        LiveQueue.forget()
         searchIndex.clear()
         searchJob?.cancel()
         epgCache.clear()
@@ -835,7 +836,7 @@ class MainActivity : AppCompatActivity() {
     private fun setLiveQueue(item: TvContent) {
         LiveQueue.set(
             shownItems.filter { it.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE && !it.streamUrl.isNullOrBlank() }
-                .map { LiveChannel(it.id, it.name, it.streamUrl!!) },
+                .map { LiveChannel(it.id, it.name, it.streamUrl!!, ParentalLock.isAdult(it.group)) },
             item.id,
         )
     }

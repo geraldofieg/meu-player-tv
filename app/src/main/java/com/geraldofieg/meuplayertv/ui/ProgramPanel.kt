@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * TV, canal ao vivo: programação dentro da faixa dos controles (aparece com o OK).
  * Só consulta o servidor quando a faixa aparece, e guarda a resposta.
  */
-class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
+class ProgramPanel(private val activity: AppCompatActivity) {
     private val profile = SecureProfileStore(activity).load()?.takeIf { it.type == SourceType.XTREAM }
     private val repository = ContentRepository()
     private val cache = mutableMapOf<Int, Pair<List<EpgEntry>, Long>>()
@@ -40,7 +40,7 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
     private val nextTag = text(11f, R.color.primary, bold = true)
     private val nextName = text(12f, R.color.text_primary)
 
-    private val root = LinearLayout(activity).apply {
+    val view = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
@@ -55,16 +55,6 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
             gravity = Gravity.CENTER_VERTICAL
             addView(nextTag)
             addView(nextName, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
-        })
-    }
-
-    init {
-        val metrics = activity.resources.displayMetrics
-        val horizontal = (metrics.widthPixels * safePercent / 100f).toInt()
-        val vertical = (metrics.heightPixels * safePercent / 100f).toInt()
-        // Mesma altura da faixa dos controles (60dp); à direita fica livre a engrenagem.
-        activity.addContentView(root, FrameLayout.LayoutParams(-1, dp(60), Gravity.BOTTOM).apply {
-            setMargins(horizontal + dp(16), 0, horizontal + dp(72), vertical)
         })
     }
 
@@ -83,7 +73,7 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
         val source = profile ?: return
         val id = channelId?.removePrefix("xtream:live:")?.toIntOrNull() ?: return
         showing = id
-        root.visibility = View.VISIBLE
+        view.visibility = View.VISIBLE
         val cached = cache[id]
         if (cached != null && System.currentTimeMillis() < cached.second) {
             draw(cached.first)
@@ -102,7 +92,7 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
 
     fun hide() {
         showing = null
-        root.visibility = View.GONE
+        view.visibility = View.GONE
     }
 
     private fun message(value: String) {

@@ -1,4 +1,7 @@
 ## Nova versão
+- Na TV, canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.
+
+## Versão 0.1.114 • 27/12/2026
 - Na TV, canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.
 - Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).
 - Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).

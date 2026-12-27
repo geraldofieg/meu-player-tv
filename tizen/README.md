@@ -22,6 +22,10 @@ Ainda sem trailer. A 1.3.0 passa a mostrar, uma vez depois de atualizar, tudo o 
 
 Igual ao Fire TV. A consulta do guia com o vídeo aberto ainda precisa ser conferida na TV (a conta permite 1 conexão). Testado em navegador com servidor simulado.
 
+## Último canal (1.6.0)
+
+Igual ao Fire TV: OK, OK volta para o último canal assistido por 10 segundos ou mais. Testado em navegador com servidor simulado; falta conferir na TV.
+
 ## Senha dos grupos de adultos
 
 Vale nas duas TVs (Fire TV e Samsung); o celular não tem bloqueio. A senha fica só no aparelho (não sincroniza e não está no código). Esqueceu: reinstalar o app na TV Samsung, ou limpar os dados do app no Fire TV.

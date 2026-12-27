@@ -272,6 +272,26 @@ var M3U = {
 };
 
 /* Textos do relógio, do vencimento e do tempo restante (iguais aos do Fire TV). */
+/* "Último canal": só conta o canal assistido por 10 segundos ou mais (quem só passa pelas setas não entra). */
+var Last = {
+  MIN: 10000, seen: [], now: null,
+  /* avisa o canal que começou a passar (null = fechou o vídeo); "keep" falso é canal que não se guarda (adultos) */
+  watching: function (channel, list, at, keep) {
+    var c = Last.now;
+    if (c && channel && c.channel.id === channel.id) return;
+    if (c && c.keep && at - c.at >= Last.MIN) {
+      Last.seen = [c].concat(Last.seen.filter(function (x) { return x.channel.id !== c.channel.id; })).slice(0, 3);
+    }
+    Last.now = channel ? { channel: channel, list: list, at: at, keep: keep !== false } : null;
+  },
+  /* o mais recente que não é o canal da tela */
+  previous: function (id) {
+    for (var i = 0; i < Last.seen.length; i++) if (Last.seen[i].channel.id !== id) return Last.seen[i];
+    return null;
+  },
+  reset: function () { Last.seen = []; Last.now = null; }
+};
+
 var Info = {
   two: function (n) { return (n < 10 ? '0' : '') + n; },
   date: function (d) { return Info.two(d.getDate()) + '/' + Info.two(d.getMonth() + 1) + '/' + d.getFullYear(); },
