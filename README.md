@@ -89,6 +89,14 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 
 Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. Os botões de pause e avançar não aparecem sozinhos ao trocar de canal, para dar para trocar de novo na hora. **OK** mostra os controles; com eles na tela, as setas andam pelos botões. Isso vale só para canais ao vivo: em filmes e séries as setas continuam voltando e adiantando o vídeo.
 
+### No celular: telinha e janela flutuante
+
+Só no celular Android (`Device.isPhone` desliga tudo no Fire TV e em TVs):
+
+- **Telinha na lista** (só ao vivo): em tela cheia, **Voltar** leva para a lista com o canal continuando à direita. Tocar em outro canal troca a telinha; tocar na telinha (ou no mesmo canal) volta à tela cheia; **Voltar** de novo fecha.
+- **Janela flutuante:** o botão **Início** encolhe o vídeo (PIP do Android 8+), a partir da tela cheia (canal, filme ou episódio) ou da lista com a telinha. Bloquear a tela para o vídeo.
+- É sempre **um único player e um canal só** (`ui/PhonePlayback.kt`), por causa do limite de 1 conexão da conta.
+
 ### Filme
 
 Ao abrir um filme aparece a ficha com **Assistir**, **Favoritar** e, quando o servidor informa, **▶ Trailer**.
@@ -212,7 +220,7 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 - O trailer embutido depende do navegador interno do Fire Stick e de o vídeo permitir exibição fora do YouTube.
 - Sem o código de sincronização, a posição de "continuar assistindo" e os favoritos ficam só no aparelho, e desinstalar o app apaga tudo.
 - A release e o arquivo continuam com o nome `v0.1.0` para o link do Downloader não mudar. A versão real (`0.1.N`) aparece no app e no `version.json`.
-- **Um canal por vez.** A conta no servidor permite só 1 conexão ao mesmo tempo. Por isso não há telinha no canto (PIP) nem tela dividida: a versão 0.1.66 testou a telinha, o servidor cortou o segundo canal, e ela foi retirada na 0.1.72. Se duas pessoas usarem o mesmo login ao mesmo tempo, quem abre um canal derruba o outro. Para mudar isso, o dono do servidor precisa aumentar o limite da conta.
+- **Um canal por vez.** A conta no servidor permite só 1 conexão ao mesmo tempo. Por isso não há tela dividida nem um **segundo** canal na telinha (a janela flutuante do celular mostra o mesmo canal e não conta como outro): a versão 0.1.66 testou a telinha, o servidor cortou o segundo canal, e ela foi retirada na 0.1.72. Se duas pessoas usarem o mesmo login ao mesmo tempo, quem abre um canal derruba o outro. Para mudar isso, o dono do servidor precisa aumentar o limite da conta.
 
 ## Itens fora do app, no repositório
 
