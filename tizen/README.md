@@ -20,4 +20,4 @@ Ainda sem trailer. A 1.3.0 passa a mostrar, uma vez depois de atualizar, tudo o 
 
 ## Diferença em relação ao APK
 
-- A telinha na lista e a janela flutuante são só do celular Android; não existem na TV Samsung (nem no Fire Stick).
+- A lista compacta de canais, a telinha na lista e a janela flutuante são só do celular Android; não existem na TV Samsung (nem no Fire Stick).

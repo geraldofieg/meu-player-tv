@@ -36,6 +36,15 @@ class ContentAdapter(
     /** Mostra a estrela nos itens favoritos. Fica desligada dentro da própria lista de Favoritos. */
     var showFavoriteMark: Boolean = true
 
+    /** Canais no celular: linhas baixas, dividindo a altura da lista para caberem 5. */
+    var compactRows: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyDataSetChanged()
+            }
+        }
+
     /** true = grade de capas (filmes/séries); false = lista (canais/episódios). */
     var posterMode: Boolean = false
         set(value) {
@@ -57,15 +66,27 @@ class ContentAdapter(
         if (index >= 0) notifyItemChanged(index)
     }
 
-    override fun getItemViewType(position: Int): Int = if (posterMode) TYPE_POSTER else TYPE_ROW
+    override fun getItemViewType(position: Int): Int = when {
+        posterMode -> TYPE_POSTER
+        compactRows -> TYPE_COMPACT
+        else -> TYPE_ROW
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == TYPE_POSTER) {
-            PosterHolder(inflater.inflate(R.layout.item_poster, parent, false))
-        } else {
-            RowHolder(inflater.inflate(R.layout.item_content, parent, false))
+        return when (viewType) {
+            TYPE_POSTER -> PosterHolder(inflater.inflate(R.layout.item_poster, parent, false))
+            TYPE_COMPACT -> RowHolder(inflater.inflate(R.layout.item_channel_compact, parent, false).also { fitFive(it, parent) })
+            else -> RowHolder(inflater.inflate(R.layout.item_content, parent, false))
         }
+    }
+
+    private fun fitFive(row: View, parent: ViewGroup) {
+        val params = row.layoutParams as ViewGroup.MarginLayoutParams
+        val minimum = params.height
+        val slot = parent.height / ROWS_ON_SCREEN - params.topMargin - params.bottomMargin
+        // Com o teclado aberto a lista encolhe: aí vale a altura mínima.
+        params.height = maxOf(slot, minimum)
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -154,6 +175,8 @@ class ContentAdapter(
     private companion object {
         const val TYPE_ROW = 0
         const val TYPE_POSTER = 1
+        const val TYPE_COMPACT = 2
+        const val ROWS_ON_SCREEN = 5
         val hourFormat = SimpleDateFormat("HH:mm", Locale("pt", "BR"))
     }
 }

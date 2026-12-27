@@ -687,6 +687,7 @@ class MainActivity : AppCompatActivity() {
         } else if (!posters && list.layoutManager is GridLayoutManager) {
             list.layoutManager = LinearLayoutManager(this)
         }
+        adapter.compactRows = !posters && Device.isPhone(this)
         adapter.posterMode = posters
     }
 
