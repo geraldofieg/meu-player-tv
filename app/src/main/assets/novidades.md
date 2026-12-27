@@ -1,4 +1,7 @@
 ## Nova versão
+- Na TV: os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: engrenagem → Senha dos canais adultos.
+
+## Versão 0.1.103 • 27/12/2026
 - No celular: num canal ao vivo, toque na tela e use as setas das pontas para ir ao canal anterior ou ao próximo.
 
 ## Versão 0.1.100 • 27/12/2026

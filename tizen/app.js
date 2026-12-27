@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.3.1';
-var NEWS = 'Versão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var VERSION = '1.4.0';
+var NEWS = 'Versão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -30,6 +30,52 @@ var S = { profile: null, catalog: null, tab: 'live', cat: {}, query: '', zone: '
 var cats, grid, eps = null, epg = {}, epgBusy = {}, epgActive = 0, searchTimer;
 var TABS = ['live', 'movies', 'series'], TAB_NAMES = { live: 'Ao vivo', movies: 'Filmes', series: 'Séries' };
 
+/* ---------- senha dos grupos de adultos (cada TV guarda a sua) ---------- */
+function isAdult(group) { return norm(group || '').indexOf('adultos') >= 0; }
+function isLockedKey(key) { return !!key && key.indexOf('cat:') === 0 && isAdult(key.slice(4)); }
+function open(list) { return list.filter(function (x) { return !isAdult(x.group); }); }
+/* Teclado numérico na tela: setas e OK, ou os números do controle. */
+function askPin(title, done) {
+  var typed = '', keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Apagar', '0', 'Cancelar'], actions = {};
+  function paintDots() { $('modal').querySelector('.dots').textContent = [0, 1, 2, 3].map(function (n) { return n < typed.length ? '●' : '○'; }).join('  '); }
+  function press(key) {
+    if (key === 'Cancelar') return closeModal();
+    if (key === 'Apagar') typed = typed.slice(0, -1); else typed += key;
+    paintDots();
+    if (typed.length === 4) { closeModal(); done(typed); }
+  }
+  keys.forEach(function (key, n) { actions['k' + n] = function () { press(key); }; });
+  openModal('<h2>' + title + '</h2><div class="dots"></div><div class="pad">' + keys.map(function (key, n) { return btn('k' + n, key); }).join('') + '</div>', actions, { top: 200, keys: function (k) {
+    var digit = k >= 48 && k <= 57 ? k - 48 : k >= 96 && k <= 105 ? k - 96 : -1;
+    if (digit >= 0) { press(String(digit)); return true; }
+    var step = k === KEY.LEFT ? -1 : k === KEY.RIGHT ? 1 : k === KEY.UP ? -3 : k === KEY.DOWN ? 3 : 0;
+    if (!step) return false;
+    modal.i = (modal.i + step + 12) % 12; paintModal(); return true;
+  } });
+  paintDots();
+}
+function createPin(done) {
+  askPin('Crie uma senha de 4 números', function (first) {
+    askPin('Repita a senha', function (second) {
+      if (first !== second) return toast('As senhas não são iguais. Tente de novo.');
+      Store.set('pin', first); toast('Senha salva nesta TV.'); done();
+    });
+  });
+}
+function withPin(title, done) {
+  var pin = Store.get('pin', null);
+  if (!pin) return createPin(done);
+  askPin(title, function (typed) { if (typed === pin) done(); else toast('Senha incorreta.'); });
+}
+function unlock() {
+  withPin('Digite a senha', function () { S.unlocked = true; renderItems(); if (grid.items.length) S.zone = 'items'; paint(); });
+}
+function changePin() {
+  closeModal();
+  if (Store.get('pin', null)) withPin('Digite a senha atual', function () { createPin(function () {}); });
+  else createPin(function () {});
+}
+
 /* ---------- tela principal ---------- */
 function continueItems(all) {
   if (S.tab === 'live') return [];
@@ -38,11 +84,12 @@ function continueItems(all) {
   return all.filter(function (x) { return seen[x.id]; }).sort(function (a, b) { return seen[b.id] - seen[a.id]; });
 }
 function entries() {
-  var data = S.catalog[S.tab], all = data.items, fav = Fav.ids(), count = {}, favN = 0, cont = continueItems(all).length, out = [];
-  all.forEach(function (x) { count[x.group] = (count[x.group] || 0) + 1; if (fav[x.id]) favN++; });
+  var data = S.catalog[S.tab], all = open(data.items), fav = Fav.ids(), count = {}, favN = 0, cont = continueItems(all).length, out = [];
+  data.items.forEach(function (x) { count[x.group] = (count[x.group] || 0) + 1; });
+  all.forEach(function (x) { if (fav[x.id]) favN++; });
   if (cont) out.push({ key: 'continue', label: '▶ Continuar assistindo', n: cont });
   out.push({ key: 'fav', label: '★ Favoritos', n: favN }, { key: 'all', label: 'Todos', n: all.length });
-  data.cats.forEach(function (c) { if (count[c]) out.push({ key: 'cat:' + c, label: c, n: count[c] }); });
+  data.cats.forEach(function (c) { if (count[c]) out.push({ key: 'cat:' + c, label: (isAdult(c) ? '🔒 ' : '') + c, n: count[c] }); });
   var key = S.cat[S.tab];
   if (!out.some(function (e) { return e.key === key; })) {
     key = S.tab === 'live' && favN ? 'fav' : cont ? 'continue' : favN ? 'fav' : (out[2] || out[1]).key;
@@ -58,13 +105,14 @@ function render(keep) {
   renderItems(keep);
 }
 function renderItems(keep) {
-  var all = S.catalog[S.tab].items, key = S.cat[S.tab], fav = Fav.ids(), items, label, q = norm(S.query);
+  var everything = S.catalog[S.tab].items, all = open(everything), key = S.cat[S.tab], fav = Fav.ids(), items, label, q = norm(S.query);
+  var locked = !q && isLockedKey(key) && !S.unlocked;
   if (q) { items = all.filter(function (x) { if (x.n === undefined) x.n = norm(x.name); return x.n.indexOf(q) >= 0; }); label = 'Busca: "' + S.query.trim() + '"'; }
   else if (key === 'continue') { items = continueItems(all); label = 'Continuar assistindo'; }
   else if (key === 'fav') { items = all.filter(function (x) { return fav[x.id]; }); label = 'Favoritos'; }
   else if (key === 'all') { items = all; label = 'Todos'; }
-  else { items = all.filter(function (x) { return x.group === key.slice(4); }); label = key.slice(4); }
-  $('status').textContent = TAB_NAMES[S.tab] + ' • ' + label + ' • ' + items.length + ' itens';
+  else { items = locked ? [] : everything.filter(function (x) { return x.group === key.slice(4); }); label = key.slice(4); }
+  $('status').textContent = TAB_NAMES[S.tab] + ' • ' + label + ' • ' + (locked ? '🔒 protegido: aperte OK para digitar a senha' : items.length + ' itens');
   var stars = q || key !== 'fav';
   var posters = S.tab !== 'live';
   grid.set(items, { h: posters ? 440 : 100, cols: posters ? 5 : 1, i: keep ? grid.i : 0, draw: function (x) {
@@ -108,7 +156,7 @@ function paint() {
   cats.render(); grid.render();
 }
 function goToStart() {
-  S.tab = 'live'; S.cat = {}; S.query = ''; S.zone = 'items'; S.lastId = null; $('search').value = '';
+  S.tab = 'live'; S.unlocked = false; S.cat = {}; S.query = ''; S.zone = 'items'; S.lastId = null; $('search').value = '';
   if (S.catalog) { render(); if (!grid.items.length) { S.zone = 'cats'; paint(); } }
 }
 function load() {
@@ -233,11 +281,11 @@ function checkUpdate() {
 }
 function openMenu() {
   var h = '<h2>Meu Player TV ' + VERSION + '</h2>' + btn('screen', 'Ajustes de tela e legenda') + btn('log', 'Ver log de diagnóstico') +
-    btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista') + btn('update', 'Procurar atualização');
+    btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('pin', 'Senha dos canais adultos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista') + btn('update', 'Procurar atualização');
   var canRestore = S.catalog && !Store.get('geraldo', false);
   if (canRestore) h += btn('restore', 'Restaurar favoritos do Geraldo (25 canais)');
   openModal(h, {
-    screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync,
+    screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync, pin: changePin,
     news: function () { showNews('Novidades das versões', NEWS); },
     reload: function () { closeModal(); load(); },
     update: function () { closeModal(); checkUpdate(); },
@@ -456,9 +504,12 @@ function activate() {
     var f = TOP[S.top];
     if (f === 'menu') return openMenu();
     if (f === 'search') return $('search').focus();
-    S.tab = f.slice(4); S.query = ''; $('search').value = ''; return render();
+    S.tab = f.slice(4); S.unlocked = false; S.query = ''; $('search').value = ''; return render();
   }
-  if (S.zone === 'cats') { S.zone = 'items'; if (!grid.items.length) S.zone = 'cats'; return paint(); }
+  if (S.zone === 'cats') {
+    if (isLockedKey(S.cat[S.tab]) && !S.unlocked) return unlock();
+    S.zone = 'items'; if (!grid.items.length) S.zone = 'cats'; return paint();
+  }
   var item = grid.current();
   if (!item) return;
   S.lastId = item.id;
@@ -478,7 +529,7 @@ function shortOk() {
   if (a === 'play') play(S.page.item); else { Fav.toggle(S.page.item.id); paintPage(); syncNow(); }
 }
 function setCategory() {
-  var e = cats.current(); S.cat[S.tab] = e.key; S.query = ''; $('search').value = '';
+  var e = cats.current(); S.cat[S.tab] = e.key; if (!isLockedKey(e.key)) S.unlocked = false; S.query = ''; $('search').value = '';
   renderItems(); paint();
 }
 function mainKey(k, repeat) {
@@ -493,6 +544,7 @@ function mainKey(k, repeat) {
   } else if (S.zone === 'cats') {
     if (k === KEY.UP) { if (cats.i > 0) { cats.i--; setCategory(); } else S.zone = 'top'; }
     if (k === KEY.DOWN && cats.i < cats.items.length - 1) { cats.i++; setCategory(); }
+    if (k === KEY.RIGHT && isLockedKey(S.cat[S.tab]) && !S.unlocked) return unlock();
     if (k === KEY.RIGHT && grid.items.length) S.zone = 'items';
   } else {
     var c = grid.cols, n = grid.items.length, lastRow = Math.floor((n - 1) / c) * c;

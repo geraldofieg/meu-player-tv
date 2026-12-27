@@ -104,6 +104,8 @@ class MainActivity : AppCompatActivity() {
     private var loadedProfile: Profile? = null
     private var loadJob: Job? = null
     private var tab = Tab.LIVE
+    /** Na TV os grupos de adultos pedem senha; no celular não. */
+    private val lockOn by lazy { !Device.isPhone(this) }
     private var openedSetupWithoutProfile = false
     /** Itens que estão na lista da direita agora. */
     private var shownItems: List<TvContent> = emptyList()
@@ -137,8 +139,9 @@ class MainActivity : AppCompatActivity() {
             adapter = this@MainActivity.adapter
             itemAnimator = null
         }
-        categoryAdapter = CategoryAdapter { entry ->
+        categoryAdapter = CategoryAdapter(onClick = ::askUnlock) { entry ->
             selectedCategory[tab] = entry.key
+            if (!isLockedKey(entry.key)) ParentalLock.lock()
             if (searchQuery.isNotBlank()) {
                 searchQuery = ""
                 searchHandler.removeCallbacks(searchRunnable)
@@ -208,6 +211,7 @@ class MainActivity : AppCompatActivity() {
         lastOpenedId = null
         LiveQueue.lastWatchedId = null
         tab = Tab.LIVE
+        ParentalLock.lock()
         selectedCategory.clear()
         if (searchQuery.isNotEmpty()) {
             searchQuery = ""
@@ -488,6 +492,13 @@ class MainActivity : AppCompatActivity() {
                 restoreGeraldoFavorites()
             }
         }
+        view.findViewById<Button>(R.id.menuPin).apply {
+            visibility = if (lockOn) View.VISIBLE else View.GONE
+            setOnClickListener {
+                dialog.dismiss()
+                ParentalLock.change(this@MainActivity)
+            }
+        }
         view.findViewById<Button>(R.id.menuNews).setOnClickListener {
             dialog.dismiss()
             WhatsNew.showAll(this)
@@ -565,7 +576,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isLocked(group: String) = lockOn && ParentalLock.isAdult(group)
+
+    private fun isLockedKey(key: String) = key.startsWith(CATEGORY_PREFIX) && isLocked(key.removePrefix(CATEGORY_PREFIX))
+
+    /** OK num grupo protegido: pede a senha e mostra os itens. */
+    private fun askUnlock(entry: CategoryEntry) {
+        if (!isLockedKey(entry.key) || ParentalLock.unlocked) return
+        ParentalLock.unlock(this) {
+            renderItems()
+            focusFirstItemSoon()
+        }
+    }
+
     private fun select(newTab: Tab) {
+        ParentalLock.lock()
         tab = newTab
         render()
     }
@@ -586,8 +611,10 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val currentCatalog = catalog ?: return
         val favoriteIds = favorites.ids()
-        val all = itemsOf(currentCatalog, tab)
-        val counts = all.groupingBy { it.group }.eachCount()
+        val everything = itemsOf(currentCatalog, tab)
+        val counts = everything.groupingBy { it.group }.eachCount()
+        // Itens protegidos não aparecem em Todos, Favoritos, busca nem Continuar assistindo.
+        val all = everything.filterNot { isLocked(it.group) }
         val favoriteCount = all.count { favoriteIds.contains(it.id) }
         val continueCount = continueItems(all).size
         val entries = buildList {
@@ -596,7 +623,7 @@ class MainActivity : AppCompatActivity() {
             add(CategoryEntry(KEY_ALL, "Todos", all.size))
             categoryOrderOf(currentCatalog, tab).forEach { name ->
                 val count = counts[name] ?: 0
-                if (count > 0) add(CategoryEntry(CATEGORY_PREFIX + name, name, count))
+                if (count > 0) add(CategoryEntry(CATEGORY_PREFIX + name, if (isLocked(name)) "🔒 $name" else name, count))
             }
         }
         val remembered = selectedCategory[tab]?.takeIf { key -> entries.any { it.key == key } }
@@ -616,8 +643,10 @@ class MainActivity : AppCompatActivity() {
     private fun renderItems() {
         val currentCatalog = catalog ?: return
         val favoriteIds = favorites.ids()
-        val all = itemsOf(currentCatalog, tab)
+        val everything = itemsOf(currentCatalog, tab)
+        val all = everything.filterNot { isLocked(it.group) }
         val key = selectedCategory[tab] ?: KEY_ALL
+        val protectedNow = isLockedKey(key) && !ParentalLock.unlocked
         val query = normalize(searchQuery)
         searchJob?.cancel()
 
@@ -650,7 +679,8 @@ class MainActivity : AppCompatActivity() {
             key == KEY_CONTINUE -> continueItems(all)
             key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
             key == KEY_ALL -> all
-            else -> all.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
+            protectedNow -> emptyList()
+            else -> everything.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
         }
         val categoryLabel = when {
             key == KEY_CONTINUE -> "Continuar assistindo"
@@ -660,6 +690,12 @@ class MainActivity : AppCompatActivity() {
         }
         // Dentro de Favoritos todos já são favoritos: a estrela só aparece nas outras listas.
         showItems(items, categoryLabel, favoriteIds, key != KEY_FAVORITES)
+        if (protectedNow) {
+            findViewById<TextView>(R.id.errorText).apply {
+                text = "🔒 Conteúdo protegido. Aperte OK no nome do grupo para digitar a senha."
+                visibility = View.VISIBLE
+            }
+        }
     }
 
     private fun showItems(items: List<TvContent>, categoryLabel: String, favoriteIds: Set<String>, showStars: Boolean) {
