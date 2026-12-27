@@ -205,7 +205,7 @@ var Xtream = {
             var id = s[0] === 'series' ? it.series_id : it.stream_id;
             if (id === undefined || id === null) return;
             var group = names[it.category_id] || (it.category_ids && names[it.category_ids[0]]) || 'Sem categoria';
-            var o = { group: group, rid: id, name: String(it.name || ('Item ' + id)), logo: (s[0] === 'series' ? it.cover : it.stream_icon) || '' };
+            var o = { group: group, rid: id, name: String(it.name || ('Item ' + id)), logo: (s[0] === 'series' ? it.cover : it.stream_icon) || '', added: Number(s[0] === 'series' ? it.last_modified : it.added) || 0 };
             if (s[0] === 'live') { o.id = 'xtream:live:' + id; o.kind = 'live'; o.url = Xtream.stream(p, 'live', id, 'ts'); }
             else if (s[0] === 'movies') { o.id = 'xtream:movie:' + id; o.kind = 'movie'; o.url = Xtream.stream(p, 'movie', id, it.container_extension); }
             else { o.id = 'xtream:series:' + id; o.kind = 'series'; }
@@ -291,6 +291,12 @@ var Last = {
   },
   reset: function () { Last.seen = []; Last.now = null; }
 };
+
+/* "Adicionados recentemente": os 100 mais novos pela data do servidor; Reel Short fica só no grupo dele. */
+function recentItems(items) {
+  return items.filter(function (x) { return x.added > 0 && !/(reel|rio) ?short/i.test(x.group); })
+    .sort(function (a, b) { return b.added - a.added; }).slice(0, 100);
+}
 
 var Info = {
   two: function (n) { return (n < 10 ? '0' : '') + n; },

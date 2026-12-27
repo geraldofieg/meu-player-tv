@@ -200,6 +200,7 @@ class XtreamClient(private val client: OkHttpClient) {
                         streamUrl = streamUrl(profile, "movie", id, extension),
                         kind = ContentKind.MOVIE,
                         remoteId = id,
+                        added = item.optString("added").toLongOrNull() ?: 0,
                     )
                 )
             }
@@ -223,6 +224,7 @@ class XtreamClient(private val client: OkHttpClient) {
                         logoUrl = item.optString("cover").takeIf(String::isNotBlank),
                         kind = ContentKind.SERIES,
                         seriesId = id,
+                        added = item.optString("last_modified").toLongOrNull() ?: 0,
                     )
                 )
             }
