@@ -58,6 +58,8 @@ body.playing #app,body.playing #page{display:none!important}
 #hud .time{margin-bottom:16px}
 #hud .track{height:8px;background:#2D3A55;margin-bottom:24px}
 #hud .track i{display:block;height:8px;background:#25A7E8}
+#hud .btn.last{max-width:430px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+#hud .btn.small{font-size:24px}
 #sub{position:absolute;left:80px;right:80px;bottom:70px;text-align:center;z-index:3;display:none;line-height:1.3}
 #sub span{white-space:pre-line;padding:0 12px}
 #expiry{color:#B7C2D0;font-size:24px;padding:14px 4px 0;border-top:2px solid #2D3A55;display:none}

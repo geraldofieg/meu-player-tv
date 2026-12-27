@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -54,6 +55,10 @@ class PlayerActivity : AppCompatActivity() {
     private val liveZap by lazy { intent.getBooleanExtra(EXTRA_LIVE_ZAP, false) && LiveQueue.current() != null }
     private var currentUrl: String? = null
     private var banner: TextView? = null
+    /** Faixa do canal ao vivo, só na TV (no celular valem os controles de toque). */
+    private var liveBar: LiveBar? = null
+    private val hideBar = Runnable { if (player?.playWhenReady != false) liveBar?.hide() }
+    private var swallowOkUp = false
     private val hideBanner = Runnable { banner?.visibility = View.GONE }
     private val tuneNow = Runnable { LiveQueue.current()?.let { tune(it) } }
     private val saver = object : Runnable {
@@ -97,7 +102,7 @@ class PlayerActivity : AppCompatActivity() {
             // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
             findViewById<PlayerView>(R.id.playerView).controllerAutoShow = false
             addBanner()
-            if (!phone) addProgramPanel()
+            if (!phone) addLiveBar()
         }
         if (liveZap && phone) {
             // No celular, Voltar leva para a lista com o canal continuando na telinha.
@@ -132,7 +137,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         floating = isInPictureInPictureMode
         val playerView = findViewById<PlayerView>(R.id.playerView)
-        playerView.useController = !floating
+        playerView.useController = !floating && liveBar == null
         if (floating) {
             handler.removeCallbacks(hideBanner)
             banner?.visibility = View.GONE
@@ -185,6 +190,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         instance.playWhenReady = true
         player = instance
+        if (liveZap) LiveQueue.watching(LiveQueue.current(), SystemClock.elapsedRealtime())
         findViewById<PlayerView>(R.id.playerView).player = if (liveZap && phone) channelButtons(instance) else instance
         // Adicionado depois do PlayerView, para a proporção escolhida valer sobre a automática.
         instance.addListener(sizeListener)
@@ -250,6 +256,9 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         handler.removeCallbacks(saver)
         handler.removeCallbacks(tuneNow)
+        handler.removeCallbacks(hideBar)
+        liveBar?.hide()
+        LiveQueue.watching(null, SystemClock.elapsedRealtime())
         player?.let { resumeAt = it.currentPosition.coerceAtLeast(0) }
         saveProgress()
         findViewById<PlayerView>(R.id.playerView).player = null
@@ -263,29 +272,80 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /**
-     * Canal ao vivo, com os controles escondidos: ▲ ◀ vão para o canal de cima da lista, ▼ ▶ para o de baixo.
-     * Com os controles na tela (OK mostra), as setas andam pelos botões como antes.
+     * Canal ao vivo, com a faixa escondida: ▲ ◀ vão para o canal de cima da lista, ▼ ▶ para o de baixo,
+     * e na TV o OK mostra a faixa. Com a faixa na tela, ◀ ▶ andam pelos botões.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (liveZap && event.action == KeyEvent.ACTION_DOWN) {
+        if (!liveZap) return super.dispatchKeyEvent(event)
+        val bar = liveBar
+        if (bar != null && handleBarKey(bar, event)) return true
+        if (event.action == KeyEvent.ACTION_DOWN) {
             val step = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_CHANNEL_UP -> -1
                 KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_CHANNEL_DOWN -> 1
                 else -> 0
             }
-            val controlsVisible = findViewById<PlayerView>(R.id.playerView).isControllerFullyVisible
-            if (step != 0 && !controlsVisible) {
-                zap(if (event.keyCode == KeyEvent.KEYCODE_CHANNEL_UP) -1 else step)
+            val channelKey = event.keyCode == KeyEvent.KEYCODE_CHANNEL_UP || event.keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN
+            val controlsVisible = bar?.visible ?: findViewById<PlayerView>(R.id.playerView).isControllerFullyVisible
+            if (step != 0 && (channelKey || !controlsVisible)) {
+                zap(step)
                 return true
             }
         }
         return super.dispatchKeyEvent(event)
     }
 
+    /** Teclas da faixa da TV; devolve true quando a tecla já foi resolvida. */
+    private fun handleBarKey(bar: LiveBar, event: KeyEvent): Boolean {
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val first = down && event.repeatCount == 0
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (first) {
+                    player?.let {
+                        it.playWhenReady = when (event.keyCode) {
+                            KeyEvent.KEYCODE_MEDIA_PLAY -> true
+                            KeyEvent.KEYCODE_MEDIA_PAUSE -> false
+                            else -> !it.playWhenReady
+                        }
+                    }
+                    showBar()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (first && !bar.visible) {
+                    swallowOkUp = true
+                    showBar()
+                    return true
+                }
+                if (swallowOkUp) {
+                    if (!down) swallowOkUp = false
+                    return true
+                }
+                // Segurar o OK não repete o botão.
+                if (down && event.repeatCount > 0) return true
+                restartBarTimer()
+                return false
+            }
+            KeyEvent.KEYCODE_BACK -> {
+                if (!bar.visible) return false
+                if (!down) bar.hide()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (bar.visible && down) restartBarTimer()
+                return false
+            }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> return bar.visible
+            else -> return false
+        }
+    }
+
     /** Mostra o nome do canal na hora; só troca o vídeo quando o usuário para de apertar (evita travar). */
     private fun zap(step: Int) {
         val next = LiveQueue.move(step) ?: return
-        if (!phone) findViewById<PlayerView>(R.id.playerView).hideController()
+        liveBar?.hide()
         showBanner(next)
         handler.removeCallbacks(tuneNow)
         handler.postDelayed(tuneNow, ZAP_DELAY_MS)
@@ -293,10 +353,11 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun tune(channel: LiveChannel) {
         if (channel.url == currentUrl) return
-        AppLog.i("PLAYER", "trocando de canal pela seta (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
+        AppLog.i("PLAYER", "trocando de canal (${LiveQueue.index + 1}/${LiveQueue.channels.size})")
+        LiveQueue.watching(channel, SystemClock.elapsedRealtime())
         title = channel.name
         currentUrl = channel.url
-        if (!phone) findViewById<PlayerView>(R.id.playerView).hideController()
+        liveBar?.hide()
         player?.apply {
             setMediaItem(MediaItem.fromUri(channel.url))
             prepare()
@@ -304,20 +365,44 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    /** TV: ao apertar OK, o lado vazio da faixa mostra a programação do canal. */
-    private fun addProgramPanel() {
-        val playerView = findViewById<PlayerView>(R.id.playerView)
-        // Ao vivo, o contador de tempo e a barra não dizem nada: dão lugar à programação.
-        listOf("exo_time", "exo_progress").forEach { key ->
-            playerView.findViewById<View>(resId(key))?.apply {
-                alpha = 0f
-                isFocusable = false
-            }
-        }
-        val panel = ProgramPanel(this, prefs.safeMargin)
-        playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
-            if (visibility == View.VISIBLE) panel.show(LiveQueue.current()?.id) else panel.hide()
-        })
+    /** TV: a faixa própria do canal ao vivo substitui os controles padrão do player. */
+    private fun addLiveBar() {
+        findViewById<PlayerView>(R.id.playerView).useController = false
+        liveBar = LiveBar(
+            this,
+            onLast = { goToLastChannel() },
+            onPause = {
+                player?.let {
+                    it.playWhenReady = !it.playWhenReady
+                    liveBar?.setPaused(!it.playWhenReady)
+                }
+                restartBarTimer()
+            },
+            onScreen = {
+                liveBar?.hide()
+                openGearMenu()
+            },
+        )
+    }
+
+    private fun showBar() {
+        liveBar?.show(LiveQueue.current()?.id, LiveQueue.previous()?.channel?.name, player?.playWhenReady == false)
+        restartBarTimer()
+    }
+
+    /** A faixa some sozinha em 5 segundos (fica enquanto o canal está pausado). */
+    private fun restartBarTimer() {
+        handler.removeCallbacks(hideBar)
+        handler.postDelayed(hideBar, BAR_MS)
+    }
+
+    private fun goToLastChannel() {
+        val target = LiveQueue.previous() ?: return
+        handler.removeCallbacks(tuneNow)
+        liveBar?.hide()
+        val channel = LiveQueue.jumpTo(target)
+        showBanner(channel)
+        tune(channel)
     }
 
     private fun addBanner() {
@@ -426,6 +511,7 @@ class PlayerActivity : AppCompatActivity() {
 
         // Afasta os controles (tempo, engrenagem, botões) das bordas que a TV corta.
         playerView.findViewById<View>(resId("exo_controller"))?.setPadding(horizontal, vertical, horizontal, vertical)
+        liveBar?.setSafe(prefs.safeMargin)
 
         playerView.subtitleView?.apply {
             val preset = prefs.subtitleStyle
@@ -505,5 +591,6 @@ class PlayerActivity : AppCompatActivity() {
         private const val SAVE_EVERY_MS = 10_000L
         private const val ZAP_DELAY_MS = 600L
         private const val BANNER_MS = 4_000L
+        private const val BAR_MS = 5_000L
     }
 }

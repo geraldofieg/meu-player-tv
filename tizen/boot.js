@@ -5,7 +5,7 @@
  */
 (function () {
   var REMOTE = 'https://raw.githubusercontent.com/geraldofieg/meu-player-tv/main/tizen/';
-  var LOCAL = { version: '1.5.0', files: ['style.css', 'view.js', 'core.js', 'player.js', 'app.js'] };
+  var LOCAL = { version: '1.6.0', files: ['style.css', 'view.js', 'core.js', 'player.js', 'app.js'] };
 
   function get(url, done, fail) {
     var x = new XMLHttpRequest(), ended = false;

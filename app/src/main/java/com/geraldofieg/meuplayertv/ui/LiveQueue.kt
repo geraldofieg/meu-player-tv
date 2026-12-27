@@ -1,7 +1,10 @@
 package com.geraldofieg.meuplayertv.ui
 
 /** Canal da lista que estava na tela quando o usuário abriu o player. */
-data class LiveChannel(val id: String, val name: String, val url: String)
+data class LiveChannel(val id: String, val name: String, val url: String, val adult: Boolean = false)
+
+/** Canal assistido e a lista em que ele estava, para o botão "último canal". */
+data class Watched(val channel: LiveChannel, val channels: List<LiveChannel>, val since: Long)
 
 /**
  * Lista de canais do grupo aberto (ex.: Favoritos), para trocar de canal dentro do player
@@ -30,4 +33,36 @@ object LiveQueue {
     }
 
     fun current(): LiveChannel? = channels.getOrNull(index)
+
+    /* "Último canal": só conta o canal assistido por 10 segundos ou mais (quem só passa pelas setas não entra). */
+    private const val MIN_WATCH_MS = 10_000L
+    private var seen: List<Watched> = emptyList()
+    private var playing: Watched? = null
+
+    /** Avisa o canal que começou a passar ([channel] nulo = fechou o vídeo). Canal adulto nunca é guardado. */
+    fun watching(channel: LiveChannel?, now: Long) {
+        val before = playing
+        if (before != null && channel?.id == before.channel.id) return
+        if (before != null && !before.channel.adult && now - before.since >= MIN_WATCH_MS) {
+            seen = (listOf(before) + seen.filter { it.channel.id != before.channel.id }).take(3)
+        }
+        playing = channel?.let { Watched(it, channels, now) }
+    }
+
+    /** O mais recente que não é o canal da tela. */
+    fun previous(): Watched? = seen.firstOrNull { it.channel.id != current()?.id }
+
+    /** Volta para o canal guardado; as setas passam a seguir a lista dele. */
+    fun jumpTo(target: Watched): LiveChannel {
+        channels = target.channels
+        index = channels.indexOf(target.channel)
+        lastWatchedId = target.channel.id
+        return target.channel
+    }
+
+    /** Fonte trocada ou lista recarregada: os endereços guardados podem não valer mais. */
+    fun forget() {
+        seen = emptyList()
+        playing = null
+    }
 }

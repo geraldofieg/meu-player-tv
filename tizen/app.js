@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.5.0';
-var NEWS = 'Versão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var VERSION = '1.6.0';
+var NEWS = 'Versão 1.6.0 (Samsung)\n- Canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.\n\nVersão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -162,7 +162,7 @@ function goToStart() {
   if (S.catalog) { render(); if (!grid.items.length) { S.zone = 'cats'; paint(); } }
 }
 function load() {
-  S.catalog = null; epg = {}; S.loading = true;
+  S.catalog = null; epg = {}; Last.reset(); S.loading = true;
   cats.set([], { h: 74, draw: null }); grid.set([], { h: 100, draw: null });
   $('status').textContent = 'Carregando conteúdo…';
   S.zone = 'top'; S.top = 4; paint();
@@ -461,7 +461,7 @@ function play(item, parent) {
     Log.add('ABRIR', item.kind + ' ' + (item.rid || ''));
     var isLive = item.kind === 'live';
     live = isLive ? { list: grid.items.filter(function (x) { return x.kind === 'live'; }) } : null;
-    if (isLive) live.i = live.list.indexOf(item);
+    if (isLive) { live.i = live.list.indexOf(item); watching(item, live.list); }
     Player.start({
       url: item.url, live: isLive, id: isLive ? null : item.id, parent: parent, startAt: startAt,
       onTick: function () { if ($('hud').style.display === 'block') drawHud(); },
@@ -489,18 +489,32 @@ function zap(step) {
   var c = live.list[live.i];
   S.lastId = c.id; hideHud(); banner(c);
   clearTimeout(zapTimer);
-  zapTimer = setTimeout(function () { if (Player.active() && Player.url() !== c.url) Player.tune(c.url); }, 600);
+  var list = live.list;
+  zapTimer = setTimeout(function () { if (Player.active() && Player.url() !== c.url) { watching(c, list); Player.tune(c.url); } }, 600);
+}
+function watching(channel, list) { Last.watching(channel, list, Date.now(), !channel || !isAdult(channel.group)); }
+function previousChannel() { return live ? Last.previous(live.list[live.i].id) : null; }
+/* Botão "⇄": volta ao último canal; as setas passam a seguir a lista dele. */
+function goLast() {
+  var p = previousChannel();
+  if (!p) return;
+  clearTimeout(zapTimer);
+  live = { list: p.list, i: p.list.indexOf(p.channel) };
+  S.lastId = p.channel.id; hideHud(); banner(p.channel);
+  watching(p.channel, p.list); Player.tune(p.channel.url);
 }
 function hudButtons() {
-  var list = live ? [['pause', Player.paused() ? '▶ Continuar' : '❚❚ Pausar']] : [['rw', '◀◀ 10s'], ['pause', Player.paused() ? '▶ Continuar' : '❚❚ Pausar'], ['ff', '10s ▶▶']];
-  list.push(['gear', '⚙ Tela e legenda']);
+  var p = previousChannel(), pause = Player.paused() ? '▶ Continuar' : p ? '❚❚ Pausa' : '❚❚ Pausar';
+  var list = live ? [['pause', pause]] : [['rw', '◀◀ 10s'], ['pause', pause], ['ff', '10s ▶▶']];
+  if (p) list.unshift(['last', '⇄ ' + esc(p.channel.name)]);
+  list.push(['gear', p ? '⚙ Tela' : '⚙ Tela e legenda']);
   if (Player.audios().length > 1) list.push(['audio', 'Idioma do áudio']);
   return list;
 }
 function drawHud() {
   var d = Player.duration(), p = Player.position();
   $('hud').innerHTML = (live ? '' : '<div class="time">' + Progress.format(p) + ' / ' + Progress.format(d) + '</div><div class="track"><i style="width:' + (d ? p / d * 100 : 0) + '%"></i></div>') +
-    hudButtons().map(function (b, n) { return '<div class="btn' + (n === hudI ? ' focus' : '') + '">' + b[1] + '</div>'; }).join('');
+    hudButtons().map(function (b, n) { return '<div class="btn' + (b[0] === 'last' ? ' last' : previousChannel() ? ' small' : '') + (n === hudI ? ' focus' : '') + '">' + b[1] + '</div>'; }).join('');
   if (live) drawEpg();
 }
 function showHud() {
@@ -510,6 +524,7 @@ function showHud() {
 function hideHud() { $('hud').style.display = 'none'; }
 function stopPlayback(ended) {
   clearTimeout(zapTimer); hideHud(); $('banner').style.display = 'none';
+  watching(null);
   Player.stop();
   syncNow();
   tickClock();
@@ -538,6 +553,7 @@ function playerKey(k) {
   if (k === KEY.RIGHT) hudI = (hudI + 1) % b.length;
   if (k === KEY.OK) {
     var a = b[Math.min(hudI, b.length - 1)][0];
+    if (a === 'last') return goLast();
     if (a === 'pause') Player.toggle();
     if (a === 'rw') Player.seek(-10000);
     if (a === 'ff') Player.seek(10000);
@@ -628,7 +644,7 @@ document.addEventListener('keydown', function (ev) {
   }
   ev.preventDefault();
   if (modal) return modalKey(k);
-  if (Player.active()) return playerKey(k);
+  if (Player.active()) { if (k === KEY.OK && ev.repeat) return; return playerKey(k); }
   if (k === KEY.OK) {
     /* OK curto abre; segurar favorita */
     if (ev.repeat || okTimer || okHeld) return;
