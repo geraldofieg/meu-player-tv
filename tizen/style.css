@@ -46,6 +46,8 @@ body.playing #app,body.playing #page{display:none!important}
 #modal .box{position:absolute;left:460px;width:1000px;background:#10131A;border:3px solid #2D3A55;border-radius:16px;padding:36px;max-height:1000px;overflow:hidden}
 #modal h2{font-size:34px;margin-bottom:24px}
 #modal .btn{display:block;width:100%;margin:0 0 12px;overflow:hidden;text-overflow:ellipsis}
+#modal .dots{text-align:center;font-size:56px;margin-bottom:24px}
+#modal .pad .btn{display:inline-block;width:32%;margin:0 1% 12px 0;text-align:center}
 #modal label{display:block;color:#B7C2D0;margin:8px 0}
 #modal input{display:block;width:100%;line-height:normal;outline:none;margin-bottom:12px}
 #modal pre{white-space:pre-wrap;font-size:22px;line-height:30px;height:640px;overflow:hidden;margin-bottom:20px;word-break:break-all}

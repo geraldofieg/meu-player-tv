@@ -18,6 +18,10 @@ O `.wgt` não fica guardado no repositório: gere-o de novo com o comando acima 
 
 Ainda sem trailer. A 1.3.0 passa a mostrar, uma vez depois de atualizar, tudo o que mudou desde a versão anterior (▲ ▼ rolam o texto). A 1.2.0 foi instalada e abriu na TV do Geraldo (Samsung 65" Crystal UHD) em 26/12/2026. A atualização automática foi testada só em navegador com servidor simulado; falta confirmar na TV na primeira mudança publicada.
 
+## Senha dos grupos de adultos
+
+Vale nas duas TVs (Fire TV e Samsung); o celular não tem bloqueio. A senha fica só no aparelho (não sincroniza e não está no código). Esqueceu: reinstalar o app na TV Samsung, ou limpar os dados do app no Fire TV.
+
 ## Diferença em relação ao APK
 
 - As setas de canal tocáveis na tela, a lista compacta de canais, a telinha na lista e a janela flutuante são só do celular Android; não existem na TV Samsung (nem no Fire Stick).

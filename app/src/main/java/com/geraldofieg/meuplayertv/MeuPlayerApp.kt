@@ -11,6 +11,8 @@ import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.debug.StallWatchdog
 import com.geraldofieg.meuplayertv.settings.SafeArea
 import com.geraldofieg.meuplayertv.settings.ScreenPrefs
+import com.geraldofieg.meuplayertv.ui.MainActivity
+import com.geraldofieg.meuplayertv.ui.ParentalLock
 import com.geraldofieg.meuplayertv.ui.PlayerActivity
 import com.geraldofieg.meuplayertv.ui.TrailerActivity
 
@@ -44,6 +46,10 @@ class MeuPlayerApp : Application() {
             override fun onActivityDestroyed(a: Activity) = AppLog.i("TELA", "${a.javaClass.simpleName} fechada")
             override fun onActivityStarted(a: Activity) {
                 startedScreens++
+                // Voltou com conteúdo protegido aberto: fecha até chegar na lista, que pede a senha de novo.
+                if (ParentalLock.relocked) {
+                    if (a is MainActivity) ParentalLock.relocked = false else a.finish()
+                }
             }
             override fun onActivityPaused(a: Activity) = Unit
             override fun onActivityStopped(a: Activity) {
@@ -51,6 +57,10 @@ class MeuPlayerApp : Application() {
                 if (startedScreens <= 0) {
                     startedScreens = 0
                     cameFromBackground = true
+                    if (ParentalLock.unlocked) {
+                        ParentalLock.lock()
+                        ParentalLock.relocked = true
+                    }
                     AppLog.i("APP", "app foi para segundo plano")
                 }
             }

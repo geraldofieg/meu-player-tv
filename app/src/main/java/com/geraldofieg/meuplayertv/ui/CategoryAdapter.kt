@@ -10,6 +10,7 @@ data class CategoryEntry(val key: String, val label: String, val count: Int)
 
 /** Coluna de categorias. Ao focar (andar com o controle) ou apertar OK, a categoria é escolhida. */
 class CategoryAdapter(
+    private val onClick: (CategoryEntry) -> Unit = {},
     private val onSelect: (CategoryEntry) -> Unit,
 ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
     private var entries: List<CategoryEntry> = emptyList()
@@ -33,7 +34,10 @@ class CategoryAdapter(
         holder.name.text = entry.label
         holder.count.text = entry.count.toString()
         holder.root.isSelected = entry.key == selectedKey
-        holder.root.setOnClickListener { choose(entry) }
+        holder.root.setOnClickListener {
+            choose(entry)
+            onClick(entry)
+        }
         holder.root.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) choose(entry) }
     }
 

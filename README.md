@@ -12,7 +12,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
-| TV Samsung 65" (sala) | Tizen 1.3.1 publicada (corrige a ficha que ficava na frente do vídeo; falta conferir na TV) | Instalada com Apps2Samsung, sincronização ligada. A 1.3.1 deve chegar sozinha ao reabrir o app |
+| TV Samsung 65" (sala) | Tizen 1.4.0 publicada (ficha na frente do vídeo corrigida e senha nos grupos de adultos; falta conferir na TV) | Instalada com Apps2Samsung, sincronização ligada. A 1.3.1 deve chegar sozinha ao reabrir o app |
 | Celular | APK | 0.1.103 publicada: lista compacta e setas de canal na tela (falta testar); telinha e janela flutuante já testadas |
 | Fire Stick (quarto) | APK | Atualizar para a 0.1.103, conferir a troca de canal pelas setas e digitar o código de sincronização |
 
@@ -253,3 +253,4 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 20. 0.1.95: no celular, telinha do canal ao lado da lista e janela flutuante.
 21. 0.1.103: no celular, lista de canais compacta (5 por tela) e setas ⏮ ⏭ trocando de canal.
 22. Tizen 1.3.1: o vídeo de filmes e séries deixa de ficar atrás da ficha.
+23. Senha de 4 números nos grupos com "Adultos" no nome, só nas TVs (Fire TV e Samsung). Cada aparelho cria e guarda a sua; itens protegidos ficam fora de Todos, Favoritos, busca e Continuar assistindo.
