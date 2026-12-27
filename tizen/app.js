@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.4.0';
-var NEWS = 'Versão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var VERSION = '1.5.0';
+var NEWS = 'Versão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -130,14 +130,16 @@ function renderItems(keep) {
   paint();
 }
 /* Guia: só dos canais visíveis, um de cada vez (o servidor limita conexões). */
-function requestEpg(item) {
-  if (S.profile.type !== 'xtream' || epgBusy[item.id] || epgActive >= 2 || Player.active()) return;
+/* "now": pedido da faixa do canal que está tocando; os da lista esperam o vídeo fechar. */
+function requestEpg(item, now) {
+  if (S.profile.type !== 'xtream' || epgBusy[item.id] || (!now && (epgActive >= 2 || Player.active()))) return;
   epgBusy[item.id] = true; epgActive++;
   function end(list) {
     var now = Date.now(), until = now + 30 * 60000;
     list.forEach(function (p) { if (p.start <= now && now < p.end) until = p.end; });
     epg[item.id] = { list: list, until: until }; delete epgBusy[item.id]; epgActive--;
-    if (S.tab === 'live') grid.render();
+    if (Player.active()) { if ($('hud').style.display === 'block') drawHud(); }
+    else if (S.tab === 'live') grid.render();
   }
   Xtream.json(S.profile, 'get_short_epg', '&stream_id=' + item.rid + '&limit=4', function (v) {
     end(((v && v.epg_listings) || []).map(function (e) {
@@ -284,6 +286,7 @@ function openMenu() {
     btn('source', 'Configurar fonte') + btn('sync', Sync.code() ? 'Sincronização ligada (código da casa)' : 'Sincronizar favoritos entre aparelhos') + btn('pin', 'Senha dos canais adultos') + btn('news', 'Novidades das versões') + btn('reload', 'Recarregar a lista') + btn('update', 'Procurar atualização');
   var canRestore = S.catalog && !Store.get('geraldo', false);
   if (canRestore) h += btn('restore', 'Restaurar favoritos do Geraldo (25 canais)');
+  h += '<div id="expiry"></div>';
   openModal(h, {
     screen: function () { openScreenSettings(); }, log: openLog, source: openSetup, sync: openSync, pin: changePin,
     news: function () { showNews('Novidades das versões', NEWS); },
@@ -298,6 +301,17 @@ function openMenu() {
       toast(ids.length + ' de ' + GERALDO.length + ' canais nos favoritos.' + (miss.length ? ' Não achei: ' + miss.join(', ') : ''));
     }
   });
+  showExpiry();
+}
+/* Vencimento da assinatura, no fim do menu. */
+function showExpiry() {
+  if (!S.profile || S.profile.type !== 'xtream') return;
+  Xtream.json(S.profile, '', '', function (v) {
+    var seconds = v && v.user_info && Number(v.user_info.exp_date), box = $('modal').querySelector('#expiry');
+    if (!seconds || !box) return;
+    var e = Info.expiry(seconds, Date.now());
+    box.textContent = '📅 ' + e.text; box.className = e.soon ? 'soon' : ''; box.style.display = 'block';
+  }, function () {});
 }
 function openLog() {
   var lines = Store.get('log', []), start = 0;
@@ -339,6 +353,43 @@ function applyMargin() {
   ['app', 'page', 'hud'].forEach(function (id) { if (id !== 'hud') { $(id).style.transform = $(id).style.webkitTransform = 'scale(' + k + ')'; } });
   $('hud').style.paddingLeft = $('hud').style.paddingRight = (1920 * Screen.get().margin / 100 + 40) + 'px';
   $('hud').style.paddingBottom = (1080 * Screen.get().margin / 100 + 20) + 'px';
+}
+
+/* ---------- relógio e busca na barra de cima ---------- */
+function layoutTop() {
+  var typing = document.activeElement === $('search');
+  $('clock').style.visibility = typing ? 'hidden' : 'visible';
+  var left = typing ? 554 : 554 + $('clock').offsetWidth + 56;
+  $('search').style.left = left + 'px';
+  /* 1840 é a largura da barra; o que sobra à direita é da engrenagem */
+  $('search').style.width = (1840 - left - document.querySelector('#top .btn:last-child').offsetWidth - 12) + 'px';
+}
+function tickClock() {
+  if (Player.active()) return;
+  var text = Info.clock(Date.now());
+  if ($('clock').textContent === text) return;
+  $('clock').textContent = text; layoutTop();
+}
+/* Programação dentro da faixa do canal ao vivo. */
+function epgHtml() {
+  var c = live.list[live.i], now = Date.now(), l = epg[c.id], cur = null, next = null;
+  if (S.profile.type !== 'xtream') return '';
+  if (!l || now >= l.until) { requestEpg(c, true); if (!l) return '<strong>Carregando programação…</strong>'; }
+  l.list.forEach(function (p) { if (p.start <= now && now < p.end) cur = p; else if (p.start > now && !next) next = p; });
+  if (!cur && !next) return '<strong>Programação não informada</strong>';
+  var h = cur ? '<div><small>' + Info.remaining(cur.end - now) + '</small><em>AGORA • ' + Info.hour(cur.start) + ' – ' + Info.hour(cur.end) + '</em><strong>' + esc(cur.title) + '</strong></div>' +
+    '<div class="line"><i style="width:' + Math.round((now - cur.start) / (cur.end - cur.start) * 100) + '%"></i></div>' : '<div><strong>Programação atual não informada</strong></div>';
+  return h + (next ? '<div><em>A SEGUIR • ' + Info.hour(next.start) + '</em>' + esc(next.title) + '</div>' : '');
+}
+/* Ocupa o espaço livre à direita dos botões, sem aumentar a altura da faixa. */
+function drawEpg() {
+  var html = epgHtml(), buttons = $('hud').querySelectorAll('.btn');
+  if (!html) return;
+  var box = document.createElement('div'), last = buttons[buttons.length - 1];
+  box.className = 'epg'; box.innerHTML = html;
+  box.style.left = (last.offsetLeft + last.offsetWidth + 40) + 'px';
+  box.style.right = $('hud').style.paddingRight;
+  $('hud').appendChild(box);
 }
 
 /* ---------- ficha de filme e de série ---------- */
@@ -450,6 +501,7 @@ function drawHud() {
   var d = Player.duration(), p = Player.position();
   $('hud').innerHTML = (live ? '' : '<div class="time">' + Progress.format(p) + ' / ' + Progress.format(d) + '</div><div class="track"><i style="width:' + (d ? p / d * 100 : 0) + '%"></i></div>') +
     hudButtons().map(function (b, n) { return '<div class="btn' + (n === hudI ? ' focus' : '') + '">' + b[1] + '</div>'; }).join('');
+  if (live) drawEpg();
 }
 function showHud() {
   $('hud').style.display = 'block'; drawHud(); clearTimeout(hudTimer);
@@ -460,6 +512,7 @@ function stopPlayback(ended) {
   clearTimeout(zapTimer); hideHud(); $('banner').style.display = 'none';
   Player.stop();
   syncNow();
+  tickClock();
   if (S.page) paintPage();
   else {
     render(true);
@@ -603,7 +656,10 @@ window.startApp = function () {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { S.query = $('search').value; if (S.catalog) renderItems(); }, 350);
   });
+  $('search').addEventListener('focus', layoutTop);
+  $('search').addEventListener('blur', layoutTop);
   applyMargin();
+  tickClock(); setInterval(tickClock, 5000);
   S.profile = Store.get('profile', null);
   paint();
   if (S.profile) load(); else { Store.set('newsseen', VERSION); openSetup(); }

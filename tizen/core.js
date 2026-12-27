@@ -270,3 +270,25 @@ var M3U = {
     return out;
   }
 };
+
+/* Textos do relógio, do vencimento e do tempo restante (iguais aos do Fire TV). */
+var Info = {
+  two: function (n) { return (n < 10 ? '0' : '') + n; },
+  date: function (d) { return Info.two(d.getDate()) + '/' + Info.two(d.getMonth() + 1) + '/' + d.getFullYear(); },
+  hour: function (ms) { var d = new Date(ms); return Info.two(d.getHours()) + ':' + Info.two(d.getMinutes()); },
+  clock: function (now) {
+    var d = new Date(now), days = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    return days[d.getDay()] + ', ' + Info.date(d) + '\u00a0\u00a0\u00a0' + Info.hour(now);
+  },
+  remaining: function (ms) {
+    var m = Math.max(0, Math.ceil(ms / 60000));
+    return m < 60 ? 'termina em ' + m + ' min' : 'termina em ' + Math.floor(m / 60) + 'h' + Info.two(m % 60);
+  },
+  expiry: function (seconds, now) {
+    var e = new Date(seconds * 1000), n = new Date(now), date = Info.date(e);
+    var days = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+    var text = seconds * 1000 <= now ? 'Assinatura venceu em ' + date : days <= 0 ? 'Assinatura vence hoje (' + date + ')' :
+      'Assinatura vence em ' + date + (days === 1 ? ' • falta 1 dia' : ' • faltam ' + days + ' dias');
+    return { text: text, soon: days <= 7 };
+  }
+};
