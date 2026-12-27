@@ -86,6 +86,10 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 - Na lista, **▼ no último item volta para o primeiro** do mesmo grupo. Segurando ▼, a lista para no último. Para trocar de grupo, use a seta para a esquerda.
 - Engrenagem → **Restaurar favoritos do Geraldo (25 canais)**: recoloca os favoritos de Ao vivo da versão antiga, procurando pelo nome do canal. Soma aos favoritos que já existem e some do menu depois de usado.
 
+### Adicionados recentemente
+
+Em **Filmes** e **Séries**, logo depois de Todos: os 100 títulos mais novos pela data que o servidor Xtream manda (`added` nos filmes, `last_modified` nas séries, então série com episódio novo também sobe). Os grupos Reel Short e de adultos protegidos ficam de fora. Se o servidor não mandar data (ou em lista M3U), o grupo não aparece.
+
 ### Canal ao vivo
 
 Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do grupo aberto (por exemplo, Favoritos) e **▼ ou ▶** vai para o de baixo. No fim da lista, volta ao começo. O nome do canal e a posição (ex.: 2/25) aparecem no canto por 4 segundos. O vídeo só troca quando você para de apertar, para não travar ao passar vários canais. Os botões de pause e avançar não aparecem sozinhos ao trocar de canal, para dar para trocar de novo na hora. **OK** mostra os controles; com eles na tela, as setas andam pelos botões. Nas TVs, a mesma faixa dos controles mostra o **programa atual** (horário, barra e quanto falta) e o **próximo**, sem aumentar a altura; só em fonte Xtream e só consulta o servidor quando a faixa aparece. Nas TVs, o primeiro botão da faixa é o **último canal** (⇄ e o nome), já selecionado: **OK, OK** vai até ele e, repetindo, volta. Só conta canal assistido por 10 segundos ou mais; sem canal anterior o botão não aparece; canal de grupo adulto nunca é guardado; depois de voltar, as setas seguem a lista daquele canal. A memória vale enquanto o app está aberto. No Fire TV, o canal ao vivo usa uma faixa própria (último canal, pausa, tela) no lugar dos controles padrão do player. Isso vale só para canais ao vivo: em filmes e séries as setas continuam voltando e adiantando o vídeo.
@@ -185,6 +189,7 @@ O app não foi publicado na Amazon Appstore. O APK é do tipo `debug`, assinado 
 | `data/ProgressStore.kt` | Posição de filmes e episódios |
 | `model/Models.kt` | Modelos de dados |
 | `ui/MainActivity.kt` | Tela principal: abas, categorias, busca, EPG sob demanda |
+| `ui/Recent.kt` | Grupo "Adicionados recentemente" |
 | `ui/LiveBar.kt`, `ui/LiveQueue.kt` | Faixa do canal ao vivo na TV, lista de canais e memória do último canal |
 | `ui/ProgramPanel.kt`, `ui/ScreenInfo.kt` | Programação na faixa do canal (TV) e textos do relógio e do vencimento |
 | `ui/DetailsActivity.kt` | Ficha do filme |

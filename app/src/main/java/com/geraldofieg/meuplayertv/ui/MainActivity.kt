@@ -682,6 +682,8 @@ class MainActivity : AppCompatActivity() {
             if (continueCount > 0) add(CategoryEntry(KEY_CONTINUE, "▶ Continuar assistindo", continueCount))
             add(CategoryEntry(KEY_FAVORITES, "★ Favoritos", favoriteCount))
             add(CategoryEntry(KEY_ALL, "Todos", all.size))
+            val recentCount = if (tab == Tab.LIVE) 0 else Recent.pick(all).size
+            if (recentCount > 0) add(CategoryEntry(KEY_RECENT, "Adicionados recentemente", recentCount))
             categoryOrderOf(currentCatalog, tab).forEach { name ->
                 val count = counts[name] ?: 0
                 if (count > 0) add(CategoryEntry(CATEGORY_PREFIX + name, if (isLocked(name)) "🔒 $name" else name, count))
@@ -740,6 +742,7 @@ class MainActivity : AppCompatActivity() {
             key == KEY_CONTINUE -> continueItems(all)
             key == KEY_FAVORITES -> all.filter { favoriteIds.contains(it.id) }
             key == KEY_ALL -> all
+            key == KEY_RECENT -> Recent.pick(all)
             protectedNow -> emptyList()
             else -> everything.filter { it.group == key.removePrefix(CATEGORY_PREFIX) }
         }
@@ -747,6 +750,7 @@ class MainActivity : AppCompatActivity() {
             key == KEY_CONTINUE -> "Continuar assistindo"
             key == KEY_FAVORITES -> "Favoritos"
             key == KEY_ALL -> "Todos"
+            key == KEY_RECENT -> "Adicionados recentemente"
             else -> key.removePrefix(CATEGORY_PREFIX)
         }
         // Dentro de Favoritos todos já são favoritos: a estrela só aparece nas outras listas.
@@ -884,6 +888,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_CONTINUE = "continuar"
         private const val KEY_FAVORITES = "favoritos"
         private const val KEY_ALL = "todos"
+        private const val KEY_RECENT = "recentes"
         private const val CATEGORY_PREFIX = "cat:"
         private const val POSTER_COLUMNS = 5
         private val ACCENTS = Regex("\\p{M}+")

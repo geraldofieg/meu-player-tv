@@ -1,4 +1,7 @@
 ## Nova versão
+- Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.
+
+## Versão 0.1.118 • 27/12/2026
 - Na TV, canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.
 
 ## Versão 0.1.114 • 27/12/2026

@@ -25,6 +25,8 @@ data class TvContent(
     val remoteId: Int? = null,
     /** Sinopse curta, quando o servidor já manda na lista (episódios). */
     val plot: String? = null,
+    /** Quando o filme entrou no servidor (ou a série foi atualizada), em segundos; 0 = não informado. */
+    val added: Long = 0,
 )
 
 /** Um programa do guia (EPG). Horários em milissegundos desde 1970. */
