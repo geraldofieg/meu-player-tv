@@ -1,4 +1,7 @@
 ## Nova versão
+- No celular: a lista de canais ficou mais compacta, com ícone menor. Cabem 5 canais na tela e há mais espaço para o nome dos programas.
+
+## Versão 0.1.95 • 27/12/2026
 - No celular: num canal ao vivo, toque em Voltar e o canal continua numa telinha ao lado da lista. Toque em outro canal para trocar, ou na telinha para voltar à tela cheia.
 - No celular: aperte o botão Início e o vídeo fica numa janela flutuante, por cima dos outros aplicativos.
 
