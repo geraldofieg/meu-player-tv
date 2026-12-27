@@ -13,7 +13,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 | Onde | Versão | Estado |
 | --- | --- | --- |
 | TV Samsung 65" (sala) | Tizen 1.3.0 publicada (instalada como 1.2.0) | Instalada com Apps2Samsung, sincronização ligada. Falta ver uma atualização automática chegar pela primeira vez |
-| Celular | APK | 0.1.95 publicada com telinha e janela flutuante; **falta o Geraldo testar** |
+| Celular | APK | 0.1.95 com telinha e janela flutuante, testada pelo Geraldo em 27/12/2026: tudo funcionou |
 | Fire Stick (quarto) | APK | Atualizar para a 0.1.95, conferir a troca de canal pelas setas e digitar o código de sincronização |
 
 Os favoritos de filmes que já estão no Fire Stick sobem para a nuvem na primeira sincronização dele; as listas se somam.
