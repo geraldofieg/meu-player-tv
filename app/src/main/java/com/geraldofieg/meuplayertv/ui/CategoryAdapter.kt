@@ -10,8 +10,8 @@ data class CategoryEntry(val key: String, val label: String, val count: Int)
 
 /** Coluna de categorias. Ao focar (andar com o controle) ou apertar OK, a categoria é escolhida. */
 class CategoryAdapter(
-    private val onSelect: (CategoryEntry) -> Unit,
     private val onClick: (CategoryEntry) -> Unit = {},
+    private val onSelect: (CategoryEntry) -> Unit,
 ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
     private var entries: List<CategoryEntry> = emptyList()
     private var selectedKey: String? = null
