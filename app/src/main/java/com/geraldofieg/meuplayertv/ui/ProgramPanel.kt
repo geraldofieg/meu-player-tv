@@ -30,9 +30,9 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
     private val loading = mutableSetOf<Int>()
     private var showing: Int? = null
 
-    private val tag = text(11f, R.color.primary, bold = true)
+    private val nowTag = text(11f, R.color.primary, bold = true)
     private val name = text(14f, R.color.text_primary, bold = true)
-    private val left = text(11f, R.color.text_secondary)
+    private val timeLeft = text(11f, R.color.text_secondary)
     private val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
         max = 1000
         progressTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.primary))
@@ -46,9 +46,9 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
         visibility = View.GONE
         addView(LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(tag)
+            addView(nowTag)
             addView(name, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
-            addView(left)
+            addView(timeLeft)
         })
         addView(bar, LinearLayout.LayoutParams(-1, dp(4)))
         addView(LinearLayout(activity).apply {
@@ -106,9 +106,9 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
     }
 
     private fun message(value: String) {
-        tag.text = ""
+        nowTag.text = ""
         name.text = value
-        left.text = ""
+        timeLeft.text = ""
         bar.visibility = View.GONE
         nextTag.text = ""
         nextName.text = ""
@@ -124,9 +124,9 @@ class ProgramPanel(private val activity: AppCompatActivity, safePercent: Int) {
         if (current == null) {
             message("Programação atual não informada")
         } else {
-            tag.text = "AGORA • ${ScreenInfo.hour(current.startMillis)} – ${ScreenInfo.hour(current.endMillis)}"
+            nowTag.text = "AGORA • ${ScreenInfo.hour(current.startMillis)} – ${ScreenInfo.hour(current.endMillis)}"
             name.text = current.title
-            left.text = ScreenInfo.remaining(current.endMillis - now)
+            timeLeft.text = ScreenInfo.remaining(current.endMillis - now)
             bar.visibility = View.VISIBLE
             val total = (current.endMillis - current.startMillis).coerceAtLeast(1)
             bar.progress = ((now - current.startMillis) * 1000 / total).toInt()
