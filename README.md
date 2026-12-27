@@ -8,13 +8,13 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 **Regra: toda mudança atualiza este README** (e o `tizen/README.md`, se tocar a versão Samsung), na mesma entrega. O Geraldo não é programador: responder em português do Brasil, sem jargão, e avisar sobre custo e sobre o que muda no uso.
 
-**Situação em 26/12/2026:**
+**Situação em 27/12/2026:**
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
 | TV Samsung 65" (sala) | Tizen 1.3.0 publicada (instalada como 1.2.0) | Instalada com Apps2Samsung, sincronização ligada. Falta ver uma atualização automática chegar pela primeira vez |
-| Celular | APK | Instalado; a 0.1.90 (aviso com todas as novidades) está publicada |
-| Fire Stick (quarto) | APK | Falta atualizar para a 0.1.90 e digitar o código de sincronização |
+| Celular | APK | 0.1.95 publicada com telinha e janela flutuante; **falta o Geraldo testar** |
+| Fire Stick (quarto) | APK | Atualizar para a 0.1.95, conferir a troca de canal pelas setas e digitar o código de sincronização |
 
 Os favoritos de filmes que já estão no Fire Stick sobem para a nuvem na primeira sincronização dele; as listas se somam.
 
@@ -248,3 +248,4 @@ Testes automáticos (`app/src/test`): leitura de M3U, endereços de stream, cate
 17. Tizen 1.2.0: a TV Samsung passa a se atualizar sozinha ao abrir.
 18. 0.1.85: no celular o app abre sempre deitado.
 19. 0.1.90 (e Tizen 1.3.0): o aviso de novidades junta todas as versões que a pessoa ainda não tinha visto.
+20. 0.1.95: no celular, telinha do canal ao lado da lista e janela flutuante.
