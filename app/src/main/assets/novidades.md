@@ -1,4 +1,7 @@
 ## Nova versão
+- No celular: num canal ao vivo, toque na tela e use as setas das pontas para ir ao canal anterior ou ao próximo.
+
+## Versão 0.1.100 • 27/12/2026
 - No celular: a lista de canais ficou mais compacta, com ícone menor. Cabem 5 canais na tela e há mais espaço para o nome dos programas.
 
 ## Versão 0.1.95 • 27/12/2026
