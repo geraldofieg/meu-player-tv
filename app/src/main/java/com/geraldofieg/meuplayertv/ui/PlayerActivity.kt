@@ -1,11 +1,15 @@
 package com.geraldofieg.meuplayertv.ui
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.Lifecycle
+import java.lang.ref.WeakReference
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -17,9 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
@@ -28,7 +30,6 @@ import androidx.media3.common.C
 import com.geraldofieg.meuplayertv.data.Progress
 import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ProgressStore
-import com.geraldofieg.meuplayertv.data.XtreamClient
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.settings.AspectOption
 import com.geraldofieg.meuplayertv.settings.SUBTITLE_SIZES
@@ -61,12 +62,32 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private val phone by lazy { Device.isPhone(this) }
+    private var floating = false
+
+    private val playbackListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            AppLog.e("PLAYER", "erro ao reproduzir: ${error.errorCodeName}: ${error.message}")
+            Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()
+        }
+
+        override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_ENDED) {
+                itemId?.let { progress.clear(it) }
+                resumeAt = 0L
+            }
+        }
+    }
+
     private val sizeListener = object : Player.Listener {
         override fun onVideoSizeChanged(videoSize: VideoSize) = applyAspect()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Abriu outro vídeo com um ainda flutuando: fecha o antigo (a conta só permite 1 por vez).
+        closeFloating()
+        open = WeakReference(this)
         setContentView(R.layout.activity_player)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
@@ -76,6 +97,53 @@ class PlayerActivity : AppCompatActivity() {
             findViewById<PlayerView>(R.id.playerView).controllerAutoShow = false
             addBanner()
         }
+        if (liveZap && phone) {
+            // No celular, Voltar leva para a lista com o canal continuando na telinha.
+            onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    handOff()
+                    finish()
+                }
+            })
+        }
+    }
+
+    /** Entrega o player, ainda tocando, para a telinha da tela principal. */
+    private fun handOff() {
+        val current = player ?: return
+        handler.removeCallbacks(tuneNow)
+        LiveQueue.current()?.let { tune(it) }
+        current.removeListener(playbackListener)
+        current.removeListener(sizeListener)
+        findViewById<PlayerView>(R.id.playerView).player = null
+        LivePlayer.hold(current, currentUrl)
+        player = null
+    }
+
+    /** Botão Início do celular: o vídeo vai para a janela flutuante. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!waitingForChoice && player?.playWhenReady == true) Device.float(this)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        floating = isInPictureInPictureMode
+        val playerView = findViewById<PlayerView>(R.id.playerView)
+        playerView.useController = !floating
+        if (floating) {
+            handler.removeCallbacks(hideBanner)
+            banner?.visibility = View.GONE
+        } else if (lifecycle.currentState == Lifecycle.State.CREATED) {
+            // Fechou a janela flutuante no X: encerra o vídeo.
+            finish()
+        }
+        playerView.post { applyAspect() }
+    }
+
+    override fun onDestroy() {
+        if (open?.get() === this) open = null
+        super.onDestroy()
     }
 
     override fun onStart() {
@@ -103,30 +171,17 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun startPlayback(url: String) {
         currentUrl = url
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
-            .setAllowCrossProtocolRedirects(true)
-        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
-        val instance = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(mediaSourceFactory)
-            .build().also { builtPlayer ->
-                builtPlayer.addListener(object : Player.Listener {
-                    override fun onPlayerError(error: PlaybackException) {
-                        AppLog.e("PLAYER", "erro ao reproduzir: ${error.errorCodeName}: ${error.message}")
-                        Toast.makeText(this@PlayerActivity, "Não foi possível reproduzir este item.", Toast.LENGTH_LONG).show()
-                    }
-
-                    override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_ENDED) {
-                            itemId?.let { progress.clear(it) }
-                            resumeAt = 0L
-                        }
-                    }
-                })
-                builtPlayer.setMediaItem(MediaItem.fromUri(url), resumeAt)
-                builtPlayer.prepare()
-                builtPlayer.playWhenReady = true
-            }
+        // Vindo da telinha, o player já está tocando: só muda de tela, sem reconectar.
+        val heldUrl = LivePlayer.url
+        val reused = if (liveZap) LivePlayer.take() else null
+        if (reused == null) LivePlayer.release()
+        val instance = reused ?: LivePlayer.create(this)
+        instance.addListener(playbackListener)
+        if (reused == null || heldUrl != url || instance.playerError != null) {
+            instance.setMediaItem(MediaItem.fromUri(url), resumeAt)
+            instance.prepare()
+        }
+        instance.playWhenReady = true
         player = instance
         findViewById<PlayerView>(R.id.playerView).player = instance
         // Adicionado depois do PlayerView, para a proporção escolhida valer sobre a automática.
@@ -181,6 +236,8 @@ class PlayerActivity : AppCompatActivity() {
         player?.let { resumeAt = it.currentPosition.coerceAtLeast(0) }
         saveProgress()
         findViewById<PlayerView>(R.id.playerView).player = null
+        player?.removeListener(playbackListener)
+        player?.removeListener(sizeListener)
         player?.release()
         player = null
         super.onStop()
@@ -248,7 +305,9 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showBanner(channel: LiveChannel) {
         val view = banner ?: return
-        view.text = "${LiveQueue.index + 1}/${LiveQueue.channels.size}  ${channel.name}\n▲ ◀ canal anterior   ▼ ▶ próximo canal"
+        if (floating) return
+        val hint = if (phone) "Voltar: escolher outro canal   •   Início: janela flutuante" else "▲ ◀ canal anterior   ▼ ▶ próximo canal"
+        view.text = "${LiveQueue.index + 1}/${LiveQueue.channels.size}  ${channel.name}\n$hint"
         view.visibility = View.VISIBLE
         handler.removeCallbacks(hideBanner)
         handler.postDelayed(hideBanner, BANNER_MS)
@@ -379,8 +438,10 @@ class PlayerActivity : AppCompatActivity() {
             playerView.post { applySize(playerView, frame) }
             return
         }
-        val horizontal = (width * (100 - prefs.sizePercent) / 200f).toInt()
-        val vertical = (height * (100 - prefs.sizePercent) / 200f).toInt()
+        // Na janela flutuante a imagem ocupa tudo.
+        val percent = if (floating) 100 else prefs.sizePercent
+        val horizontal = (width * (100 - percent) / 200f).toInt()
+        val vertical = (height * (100 - percent) / 200f).toInt()
         val params = frame.layoutParams as? FrameLayout.LayoutParams ?: return
         if (params.leftMargin != horizontal || params.topMargin != vertical) {
             params.setMargins(horizontal, vertical, horizontal, vertical)
@@ -389,6 +450,17 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     companion object {
+        private var open: WeakReference<PlayerActivity>? = null
+
+        /** Fecha um vídeo que esteja na janela flutuante, soltando a conexão na hora. */
+        fun closeFloating() {
+            val activity = open?.get() ?: return
+            if (!activity.floating) return
+            activity.player?.stop()
+            activity.finish()
+            open = null
+        }
+
         const val EXTRA_URL = "stream_url"
         const val EXTRA_NAME = "stream_name"
         /** Id do filme ou episódio; sem ele (canal ao vivo) o app não guarda onde parou. */

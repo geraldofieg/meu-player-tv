@@ -1,4 +1,8 @@
 ## Nova versão
+- No celular: num canal ao vivo, toque em Voltar e o canal continua numa telinha ao lado da lista. Toque em outro canal para trocar, ou na telinha para voltar à tela cheia.
+- No celular: aperte o botão Início e o vídeo fica numa janela flutuante, por cima dos outros aplicativos.
+
+## Versão 0.1.90 • 26/12/2026
 - Depois de atualizar, o aviso mostra tudo o que mudou desde a versão que você tinha, não só a última.
 
 ## Versão 0.1.85 • 26/12/2026

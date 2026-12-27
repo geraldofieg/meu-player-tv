@@ -2,6 +2,7 @@ package com.geraldofieg.meuplayertv.ui
 
 import android.text.InputType
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -14,7 +15,15 @@ import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.ui.PlayerView
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -40,7 +49,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class MainActivity : AppCompatActivity() {
+    /** Celular: canal ao vivo passando na telinha ao lado da lista. */
+    private var previewing = false
+    private var floatingView: PlayerView? = null
+    private val previewErrors = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            AppLog.e("PLAYER", "erro na telinha: ${error.errorCodeName}: ${error.message}")
+            Toast.makeText(this@MainActivity, "Não foi possível reproduzir este canal.", Toast.LENGTH_LONG).show()
+        }
+    }
+    private val closePreviewOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closePreview()
+    }
+
     private lateinit var adapter: ContentAdapter
     private lateinit var categoryAdapter: CategoryAdapter
     private val selectedCategory = mutableMapOf<Tab, String>()
@@ -129,6 +152,9 @@ class MainActivity : AppCompatActivity() {
             itemAnimator = null
         }
 
+        onBackPressedDispatcher.addCallback(this, closePreviewOnBack)
+        findViewById<View>(R.id.previewTouch).setOnClickListener { openFullScreen() }
+
         findViewById<Button>(R.id.liveButton).setOnClickListener { select(Tab.LIVE) }
         findViewById<Button>(R.id.moviesButton).setOnClickListener { select(Tab.MOVIES) }
         findViewById<Button>(R.id.seriesButton).setOnClickListener { select(Tab.SERIES) }
@@ -161,6 +187,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Desbloqueou a tela com a janela flutuante aberta: volta a tocar ao vivo.
+        if (floatingView != null) {
+            LivePlayer.peek()?.apply {
+                seekToDefaultPosition()
+                prepare()
+                play()
+            }
+        }
         // Ao ligar a TV ou voltar pelo botão Home: sempre Ao vivo, no grupo Favoritos.
         if (com.geraldofieg.meuplayertv.MeuPlayerApp.cameFromBackground) {
             com.geraldofieg.meuplayertv.MeuPlayerApp.cameFromBackground = false
@@ -240,6 +274,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         openedSetupWithoutProfile = false
+        if (floatingView == null && LivePlayer.peek() != null) showPreview()
         syncNow()
         if (profile != loadedProfile || catalog == null) {
             load(profile)
@@ -250,6 +285,125 @@ class MainActivity : AppCompatActivity() {
         // Procura versão nova ao abrir e a cada 6 horas, só nesta tela (nunca no meio de um vídeo).
         updateHandler.removeCallbacks(updateTick)
         updateHandler.post(updateTick)
+    }
+
+    /** Mostra o player guardado na telinha, à direita da lista. */
+    private fun showPreview() {
+        val player = LivePlayer.peek() ?: return
+        previewing = true
+        closePreviewOnBack.isEnabled = true
+        player.removeListener(previewErrors)
+        player.addListener(previewErrors)
+        findViewById<View>(R.id.previewPanel).visibility = View.VISIBLE
+        setListWeight(4f)
+        findViewById<PlayerView>(R.id.previewPlayer).player = player
+        findViewById<TextView>(R.id.previewName).text = LiveQueue.current()?.name.orEmpty()
+    }
+
+    /** Tira a telinha da tela, sem parar o player. */
+    private fun hidePreview() {
+        previewing = false
+        closePreviewOnBack.isEnabled = false
+        LivePlayer.peek()?.removeListener(previewErrors)
+        findViewById<PlayerView>(R.id.previewPlayer).player = null
+        findViewById<View>(R.id.previewPanel).visibility = View.GONE
+        setListWeight(7f)
+    }
+
+    private fun closePreview() {
+        hidePreview()
+        LivePlayer.release()
+    }
+
+    private fun setListWeight(weight: Float) {
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        val params = list.layoutParams as LinearLayout.LayoutParams
+        params.weight = weight
+        list.layoutParams = params
+    }
+
+    /** Toque na telinha: volta para a tela cheia com o mesmo player. */
+    private fun openFullScreen() {
+        val channel = LiveQueue.current() ?: return
+        hidePreview()
+        lastOpenedId = channel.id
+        lastOpenedIsLive = true
+        startActivity(Intent(this, PlayerActivity::class.java).apply {
+            putExtra(PlayerActivity.EXTRA_URL, channel.url)
+            putExtra(PlayerActivity.EXTRA_NAME, channel.name)
+            putExtra(PlayerActivity.EXTRA_LIVE_ZAP, true)
+        })
+    }
+
+    /** Outro canal escolhido com a telinha aberta: troca o canal nela. */
+    private fun switchPreview(item: TvContent) {
+        val url = item.streamUrl ?: return
+        val player = LivePlayer.peek() ?: return
+        setLiveQueue(item)
+        if (url == LivePlayer.url && player.playerError == null) {
+            openFullScreen()
+            return
+        }
+        AppLog.i("PLAYER", "trocando de canal na telinha")
+        player.setMediaItem(MediaItem.fromUri(url))
+        player.prepare()
+        player.playWhenReady = true
+        LivePlayer.hold(player, url)
+        findViewById<TextView>(R.id.previewName).text = item.name
+    }
+
+    /** Qualquer outra tela (filme, série, configuração) encerra a telinha antes de abrir. */
+    override fun startActivity(intent: Intent) {
+        if (previewing) closePreview()
+        super.startActivity(intent)
+    }
+
+    /** Botão Início com a telinha aberta: ela vira a janela flutuante. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!previewing || !Device.canFloat(this)) return
+        val view = PlayerView(this).apply {
+            useController = false
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        addContentView(view, FrameLayout.LayoutParams(-1, -1))
+        findViewById<View>(android.R.id.content).setPadding(0, 0, 0, 0)
+        findViewById<PlayerView>(R.id.previewPlayer).player = null
+        view.player = LivePlayer.peek()
+        floatingView = view
+        if (!Device.float(this)) {
+            removeFloatingView()
+            showPreview()
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) return
+        // Fechou no X: para o vídeo. Tocou para voltar: a telinha volta ao lugar.
+        val closed = lifecycle.currentState == Lifecycle.State.CREATED
+        removeFloatingView()
+        if (closed) closePreview() else showPreview()
+    }
+
+    private fun removeFloatingView() {
+        val view = floatingView ?: return
+        view.player = null
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        floatingView = null
+        com.geraldofieg.meuplayertv.settings.SafeArea.apply(
+            this,
+            com.geraldofieg.meuplayertv.settings.ScreenPrefs(this).safeMargin,
+        )
+    }
+
+    override fun onStop() {
+        // App fora da tela (sem janela flutuante): o canal não fica tocando escondido.
+        if (previewing) {
+            // Flutuando e a tela foi bloqueada: só pausa. Fora disso, encerra.
+            if (floatingView != null) LivePlayer.peek()?.pause() else closePreview()
+        }
+        super.onStop()
     }
 
     override fun onPause() {
@@ -540,6 +694,11 @@ class MainActivity : AppCompatActivity() {
         AppLog.i("ABRIR", "${item.kind} remoto=${item.remoteId ?: item.seriesId}; ${AppLog.memory()}")
         lastOpenedId = item.id
         lastOpenedIsLive = item.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE
+        PlayerActivity.closeFloating()
+        if (previewing && lastOpenedIsLive && !item.streamUrl.isNullOrBlank()) {
+            switchPreview(item)
+            return
+        }
         if (item.seriesId != null) {
             startActivity(Intent(this, SeriesActivity::class.java).apply {
                 putExtra(SeriesActivity.EXTRA_SERIES_ID, item.seriesId)
@@ -565,14 +724,7 @@ class MainActivity : AppCompatActivity() {
             })
             return
         }
-        if (lastOpenedIsLive) {
-            // Canais do grupo aberto, para mudar de canal com as setas dentro do player.
-            LiveQueue.set(
-                shownItems.filter { it.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE && !it.streamUrl.isNullOrBlank() }
-                    .map { LiveChannel(it.id, it.name, it.streamUrl!!) },
-                item.id,
-            )
-        }
+        if (lastOpenedIsLive) setLiveQueue(item)
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_URL, item.streamUrl)
             if (lastOpenedIsLive) putExtra(PlayerActivity.EXTRA_LIVE_ZAP, true)
@@ -580,6 +732,15 @@ class MainActivity : AppCompatActivity() {
             // Canais ao vivo não guardam posição; listas M3U com filmes e séries guardam.
             if (item.kind != com.geraldofieg.meuplayertv.model.ContentKind.LIVE) putExtra(PlayerActivity.EXTRA_ID, item.id)
         })
+    }
+
+    /** Canais do grupo aberto, para mudar de canal com as setas dentro do player. */
+    private fun setLiveQueue(item: TvContent) {
+        LiveQueue.set(
+            shownItems.filter { it.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE && !it.streamUrl.isNullOrBlank() }
+                .map { LiveChannel(it.id, it.name, it.streamUrl!!) },
+            item.id,
+        )
     }
 
     /** Atualiza contagens e estrelas sem tirar o foco do item atual. */
