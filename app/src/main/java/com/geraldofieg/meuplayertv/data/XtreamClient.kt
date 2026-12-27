@@ -90,6 +90,12 @@ class XtreamClient(private val client: OkHttpClient) {
         parseDetails(root.optJSONObject("info"))
     }
 
+    /** Vencimento da assinatura (segundos desde 1970), se o servidor informar. */
+    suspend fun loadExpiry(profile: Profile): Long? = withContext(Dispatchers.IO) {
+        val root = requestJson(profile, "") as? JSONObject
+        root?.optJSONObject("user_info")?.optString("exp_date")?.toLongOrNull()?.takeIf { it > 0 }
+    }
+
     /** Programa atual e os próximos de um canal (EPG curto do Xtream). */
     suspend fun loadShortEpg(profile: Profile, streamId: Int, limit: Int = 4): List<EpgEntry> = withContext(Dispatchers.IO) {
         val root = runCatching {
@@ -301,12 +307,12 @@ class XtreamClient(private val client: OkHttpClient) {
             .addPathSegment("player_api.php")
             .addQueryParameter("username", profile.username)
             .addQueryParameter("password", profile.password)
-            .addQueryParameter("action", action)
+        if (action.isNotEmpty()) builder.addQueryParameter("action", action)
         extra.forEach { (key, value) -> builder.addQueryParameter(key, value) }
 
         val started = System.nanoTime()
         val body = client.getFollowingJsRedirects(builder.build().toString(), XTREAM_USER_AGENT)
-        AppLog.i("REDE", "$action: ${(System.nanoTime() - started) / 1_000_000}ms, ${body.length / 1024}KB; ${AppLog.memory()}")
+        AppLog.i("REDE", "${action.ifEmpty { "conta" }}: ${(System.nanoTime() - started) / 1_000_000}ms, ${body.length / 1024}KB; ${AppLog.memory()}")
         body
     }
 

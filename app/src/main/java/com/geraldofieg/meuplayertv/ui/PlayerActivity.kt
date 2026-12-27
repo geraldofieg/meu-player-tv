@@ -97,6 +97,7 @@ class PlayerActivity : AppCompatActivity() {
             // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
             findViewById<PlayerView>(R.id.playerView).controllerAutoShow = false
             addBanner()
+            if (!phone) addProgramPanel()
         }
         if (liveZap && phone) {
             // No celular, Voltar leva para a lista com o canal continuando na telinha.
@@ -301,6 +302,22 @@ class PlayerActivity : AppCompatActivity() {
             prepare()
             playWhenReady = true
         }
+    }
+
+    /** TV: ao apertar OK, o lado vazio da faixa mostra a programação do canal. */
+    private fun addProgramPanel() {
+        val playerView = findViewById<PlayerView>(R.id.playerView)
+        // Ao vivo, o contador de tempo e a barra não dizem nada: dão lugar à programação.
+        listOf("exo_time", "exo_progress").forEach { key ->
+            playerView.findViewById<View>(resId(key))?.apply {
+                alpha = 0f
+                isFocusable = false
+            }
+        }
+        val panel = ProgramPanel(this, prefs.safeMargin)
+        playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
+            if (visibility == View.VISIBLE) panel.show(LiveQueue.current()?.id) else panel.hide()
+        })
     }
 
     private fun addBanner() {

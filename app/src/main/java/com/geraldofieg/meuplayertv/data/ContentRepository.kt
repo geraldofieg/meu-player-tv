@@ -32,6 +32,9 @@ class ContentRepository(
     suspend fun loadShortEpg(profile: Profile, streamId: Int): List<EpgEntry> =
         if (profile.type == SourceType.XTREAM) xtreamClient.loadShortEpg(profile, streamId) else emptyList()
 
+    suspend fun loadExpiry(profile: Profile): Long? =
+        if (profile.type == SourceType.XTREAM) xtreamClient.loadExpiry(profile) else null
+
     private suspend fun loadM3u(url: String): ContentCatalog = withContext(Dispatchers.IO) {
         val text = client.getFollowingJsRedirects(url, XtreamClient.XTREAM_USER_AGENT)
         if (text.toByteArray().size > MAX_PLAYLIST_BYTES) error("A lista é maior que o limite de 20 MB.")

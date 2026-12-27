@@ -1,4 +1,9 @@
 ## Nova versão
+- Na TV, canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.
+- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).
+- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).
+
+## Versão 0.1.110 • 27/12/2026
 - Na TV: os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: engrenagem → Senha dos canais adultos.
 
 ## Versão 0.1.103 • 27/12/2026

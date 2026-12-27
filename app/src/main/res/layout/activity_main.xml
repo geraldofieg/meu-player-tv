@@ -19,6 +19,17 @@
         <Button android:id="@+id/moviesButton" style="@style/TabButton" android:layout_marginStart="6dp" android:text="@string/movies" />
         <Button android:id="@+id/seriesButton" style="@style/TabButton" android:layout_marginStart="6dp" android:text="@string/series" />
 
+        <TextView
+            android:id="@+id/clockText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
         <EditText
             android:id="@+id/searchInput"
             android:layout_width="0dp"

@@ -1,7 +1,10 @@
 package com.geraldofieg.meuplayertv.ui
 
 import android.text.InputType
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
@@ -111,6 +114,11 @@ class MainActivity : AppCompatActivity() {
     private var shownItems: List<TvContent> = emptyList()
     /** Item aberto por último; ao voltar, o foco volta nele (ou no canal para onde o player mudou). */
     private var lastOpenedId: String? = null
+    /** Buscando: a data sai da frente e o campo cresce. */
+    private var searching = false
+    private val clockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = updateClock()
+    }
     private val updates by lazy { UpdateFlow(this) }
     private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val updateTick = object : Runnable {
@@ -173,8 +181,23 @@ class MainActivity : AppCompatActivity() {
                 searchHandler.postDelayed(searchRunnable, 350)
             }
         })
+        search.setOnClickListener {
+            searching = true
+            updateClock()
+            // Com um clique configurado, o OK do controle deixa de abrir o teclado sozinho.
+            search.post { getSystemService(InputMethodManager::class.java)?.showSoftInput(search, 0) }
+        }
+        search.setOnFocusChangeListener { view, focused ->
+            // No toque, o primeiro toque só dá o foco (não vira clique).
+            searching = focused && view.isInTouchMode
+            updateClock()
+        }
+        // A data começa alinhada com a lista de canais.
+        findViewById<View>(R.id.contentList).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateClock() }
         search.setOnEditorActionListener { view, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                searching = false
+                updateClock()
                 getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
                 searchHandler.removeCallbacks(searchRunnable)
                 renderItems()
@@ -188,8 +211,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Só muda quando vira o minuto (aviso do próprio Android) ou a tela se reorganiza. */
+    private fun updateClock() {
+        val clock = findViewById<TextView>(R.id.clockText)
+        val density = resources.displayMetrics.density
+        val short = Device.isPhone(this) && resources.configuration.screenWidthDp < 900
+        val text = if (searching) "" else ScreenInfo.clock(System.currentTimeMillis(), short)
+        val gap = maxOf((12 * density).toInt(), findViewById<View>(R.id.contentList).left - clock.left)
+        val start = if (searching) maxOf(0, gap - (12 * density).toInt()) else gap
+        val end = if (searching) 0 else (4 * density).toInt()
+        if (clock.text.toString() == text && clock.paddingStart == start) return
+        clock.post {
+            clock.text = text
+            clock.setPaddingRelative(start, 0, end, 0)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        registerReceiver(
+            clockReceiver,
+            IntentFilter(Intent.ACTION_TIME_TICK).apply {
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            },
+        )
+        updateClock()
         // Desbloqueou a tela com a janela flutuante aberta: volta a tocar ao vivo.
         if (floatingView != null) {
             LivePlayer.peek()?.apply {
@@ -402,6 +449,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        unregisterReceiver(clockReceiver)
         // App fora da tela (sem janela flutuante): o canal não fica tocando escondido.
         if (previewing) {
             // Flutuando e a tela foi bloqueada: só pausa. Fora disso, encerra.
@@ -511,9 +559,21 @@ class MainActivity : AppCompatActivity() {
                 updates.check(manual = true)
             }
         }
+        showExpiry(view.findViewById(R.id.menuExpiry))
         dialog.show()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.55f).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         view.findViewById<Button>(R.id.menuScreen).requestFocus()
+    }
+
+    private fun showExpiry(view: TextView) {
+        val profile = loadedProfile ?: return
+        lifecycleScope.launch {
+            val expiry = runCatching { repository.loadExpiry(profile) }.getOrNull() ?: return@launch
+            val (text, soon) = ScreenInfo.expiry(expiry, System.currentTimeMillis())
+            view.text = "📅 $text"
+            if (soon) view.setTextColor(android.graphics.Color.parseColor("#FFD54A"))
+            view.visibility = View.VISIBLE
+        }
     }
 
     /** Coloca de volta os canais favoritos que o Geraldo tinha na versão antiga (procura pelo nome). */
