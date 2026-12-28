@@ -30,8 +30,9 @@ var Screen = {
 var Player = (function () {
   var av = null, video, o = null, timer = null, subTimer = null, lastSave = 0;
   function init() { video = document.getElementById('video'); av = window.webapis && webapis.avplay ? webapis.avplay : null; }
-  function rect() {
-    var s = Screen.get(), W = 1920 * s.size / 100, H = 1080 * s.size / 100, r = [0, 16 / 9, 4 / 3, 21 / 9][s.aspect];
+  function rect(aspect) {
+    var s = Screen.get(); if (aspect !== undefined) s.aspect = aspect;
+    var W = 1920 * s.size / 100, H = 1080 * s.size / 100, r = [0, 16 / 9, 4 / 3, 21 / 9][s.aspect];
     if (!s.aspect) r = videoRatio(); /* Automático: o formato em que o vídeo chega */
     if (r) { if (W / H > r) W = H * r; else H = W / r; }
     return [Math.round((1920 - W) / 2), Math.round((1080 - H) / 2), Math.round(W), Math.round(H)];
@@ -44,6 +45,12 @@ var Player = (function () {
     } catch (e) { return null; }
   }
   function videoRatio() { var v = videoSize(); return v ? v[0] / v[1] : 0; }
+  /* Próxima proporção que muda de fato a imagem: pula as que ocupam a mesma área de uma anterior. */
+  function nextAspect(current, step) {
+    var keys = ASPECTS.map(function (x, i) { return videoRatio() ? rect(i).join(',') : String(i); });
+    var list = keys.map(function (k, i) { return i; }).filter(function (i) { return keys.indexOf(keys[i]) === i; });
+    return list[(list.indexOf(keys.indexOf(keys[current])) + step + list.length) % list.length];
+  }
   function layout() {
     var s = Screen.get(), r = rect();
     var el = av ? document.getElementById('av') : video;
@@ -115,7 +122,7 @@ var Player = (function () {
     } catch (e) { fail(e); }
   }
   return {
-    init: init, layout: layout,
+    init: init, layout: layout, nextAspect: nextAspect,
     active: function () { return !!o; },
     title: function () { return o && !o.live ? o.parent || o.id : null; },
     start: function (opts) {
