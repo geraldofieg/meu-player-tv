@@ -3,13 +3,13 @@ package com.geraldofieg.meuplayertv.settings
 import android.content.Context
 
 /** Formas de mostrar o vídeo. [ratio] só vale para as opções que forçam uma proporção. */
-enum class AspectOption(val label: String, val ratio: Float?) {
-    AUTO("Automático (16:9 sem deformar)", null),
-    R16_9("Forçar 16:9", 16f / 9f),
-    R4_3("Forçar 4:3", 4f / 3f),
-    R21_9("Forçar 21:9 (cinema)", 21f / 9f),
-    CROP("Preencher a tela (corta as bordas)", null),
-    STRETCH("Esticar até as bordas (deforma)", null),
+enum class AspectOption(val label: String, val ratio: Float?, val shortLabel: String) {
+    AUTO("Automático (16:9 sem deformar)", null, "Automático"),
+    R16_9("Forçar 16:9", 16f / 9f, "16:9"),
+    R4_3("Forçar 4:3", 4f / 3f, "4:3"),
+    R21_9("Forçar 21:9 (cinema)", 21f / 9f, "21:9"),
+    CROP("Preencher a tela (corta as bordas)", null, "Preencher"),
+    STRETCH("Esticar até as bordas (deforma)", null, "Esticar"),
 }
 
 enum class SubtitleEdge { NONE, OUTLINE, SHADOW }
@@ -42,9 +42,12 @@ class ScreenPrefs(context: Context) {
         get() = prefs.getInt("safe_margin", DEFAULT_MARGIN).coerceIn(0, MAX_MARGIN)
         set(value) = prefs.edit().putInt("safe_margin", value.coerceIn(0, MAX_MARGIN)).apply()
 
+    /** Em filme e série a proporção é guardada por título (começa no Automático). */
+    private val aspectKey: String get() = titleKey?.let { "aspect_$it" } ?: "aspect"
+
     var aspectIndex: Int
-        get() = prefs.getInt("aspect", 0).coerceIn(0, AspectOption.entries.lastIndex)
-        set(value) = prefs.edit().putInt("aspect", Math.floorMod(value, AspectOption.entries.size)).apply()
+        get() = prefs.getInt(aspectKey, 0).coerceIn(0, AspectOption.entries.lastIndex)
+        set(value) = prefs.edit().putInt(aspectKey, Math.floorMod(value, AspectOption.entries.size)).apply()
 
     /** Tamanho da imagem, em % da área disponível. */
     var sizePercent: Int
@@ -62,9 +65,16 @@ class ScreenPrefs(context: Context) {
     val aspect: AspectOption get() = AspectOption.entries[aspectIndex]
     val subtitleStyle: SubtitlePreset get() = SubtitlePreset.entries[subtitleStyleIndex]
 
-    fun reset() = prefs.edit().clear().apply()
+    /** Volta ao padrão, sem apagar a proporção guardada dos outros títulos. */
+    fun reset() {
+        val edit = prefs.edit()
+        prefs.all.keys.filter { !it.startsWith("aspect_") || it == aspectKey }.forEach { edit.remove(it) }
+        edit.apply()
+    }
 
     companion object {
+        /** Filme ou série aberto no player; nulo fora dele e nos canais ao vivo. */
+        var titleKey: String? = null
         const val DEFAULT_MARGIN = 4
         const val MAX_MARGIN = 10
         const val MIN_SIZE = 50

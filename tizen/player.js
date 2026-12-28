@@ -1,5 +1,6 @@
 /* Player: usa o AVPlay da Samsung; no computador (teste) usa o <video>. */
 var ASPECTS = ['Automático (sem deformar)', 'Forçar 16:9', 'Forçar 4:3', 'Forçar 21:9 (cinema)', 'Preencher a tela (corta as bordas)', 'Esticar até as bordas (deforma)'];
+var ASPECTS_SHORT = ['Automático', '16:9', '4:3', '21:9', 'Preencher', 'Esticar'];
 var SUBS = [
   ['Branca com contorno preto', '#fff', 'transparent', '#000', true], ['Branca com sombra', '#fff', 'transparent', '#000', false],
   ['Branca sobre faixa preta', '#fff', 'rgba(0,0,0,.8)', '', false], ['Amarela com contorno preto', '#FFEB3B', 'transparent', '#000', true],
@@ -7,8 +8,23 @@ var SUBS = [
 ];
 var SUB_SIZES = [['Pequena', 43], ['Média', 58], ['Grande', 76], ['Muito grande', 97]];
 var Screen = {
-  get: function () { var d = { margin: 4, aspect: 0, size: 100, sub: 0, subSize: 1 }, s = Store.get('screen', {}); Object.keys(s).forEach(function (k) { d[k] = s[k]; }); return d; },
-  set: function (k, v) { var s = Screen.get(); s[k] = v; Store.set('screen', s); }
+  /* Em filme e série a proporção é guardada por título (começa sempre no Automático); o resto vale para tudo. */
+  get: function () {
+    var d = { margin: 4, aspect: 0, size: 100, sub: 0, subSize: 1 }, s = Store.get('screen', {}), t = Player.title();
+    Object.keys(s).forEach(function (k) { d[k] = s[k]; });
+    if (t) d.aspect = Store.get('aspects', {})[t] || 0;
+    return d;
+  },
+  set: function (k, v) {
+    var t = Player.title();
+    if (k === 'aspect' && t) { var m = Store.get('aspects', {}); m[t] = v; return Store.set('aspects', m); }
+    var s = Store.get('screen', {}); s[k] = v; Store.set('screen', s);
+  },
+  reset: function () {
+    var t = Player.title(), m = Store.get('aspects', {});
+    if (t) { delete m[t]; Store.set('aspects', m); }
+    Store.set('screen', {});
+  }
 };
 
 var Player = (function () {
@@ -16,18 +32,29 @@ var Player = (function () {
   function init() { video = document.getElementById('video'); av = window.webapis && webapis.avplay ? webapis.avplay : null; }
   function rect() {
     var s = Screen.get(), W = 1920 * s.size / 100, H = 1080 * s.size / 100, r = [0, 16 / 9, 4 / 3, 21 / 9][s.aspect];
+    if (!s.aspect) r = videoRatio(); /* Automático: o formato em que o vídeo chega */
     if (r) { if (W / H > r) W = H * r; else H = W / r; }
     return [Math.round((1920 - W) / 2), Math.round((1080 - H) / 2), Math.round(W), Math.round(H)];
   }
+  function videoSize() {
+    try {
+      if (!av) return video.videoWidth ? [video.videoWidth, video.videoHeight] : null;
+      var v = av.getCurrentStreamInfo().filter(function (t) { return t.type === 'VIDEO'; })[0], x = JSON.parse(v.extra_info);
+      return +x.Width > 0 && +x.Height > 0 ? [+x.Width, +x.Height] : null;
+    } catch (e) { return null; }
+  }
+  function videoRatio() { var v = videoSize(); return v ? v[0] / v[1] : 0; }
   function layout() {
     var s = Screen.get(), r = rect();
     var el = av ? document.getElementById('av') : video;
     el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px'; el.style.width = r[2] + 'px'; el.style.height = r[3] + 'px';
     if (av) {
-      try { av.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {}
-      var mode = s.aspect === 0 ? 'PLAYER_DISPLAY_MODE_LETTER_BOX' : 'PLAYER_DISPLAY_MODE_FULL_SCREEN';
+      var mode = s.aspect === 0 && !videoRatio() ? 'PLAYER_DISPLAY_MODE_LETTER_BOX' : 'PLAYER_DISPLAY_MODE_FULL_SCREEN';
       if (s.aspect === 4) mode = 'PLAYER_DISPLAY_MODE_CROPPED_FULL';
       try { av.setDisplayMethod(mode); } catch (e2) { Log.add('PLAYER', 'modo de tela não aceito: ' + mode); }
+      /* a área vai por último: aplicada antes do modo, o 21:9 não mudava a imagem na TV */
+      try { av.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {}
+      Log.add('PLAYER', 'tela: ' + ASPECTS_SHORT[s.aspect] + ', área ' + r.join(',') + ', vídeo ' + (videoSize() || ['?']).join('x'));
     } else video.style.objectFit = ['contain', 'fill', 'fill', 'fill', 'cover', 'fill'][s.aspect];
     var st = SUBS[s.sub], span = document.querySelector('#sub span'), c = st[3];
     span.style.color = st[1]; span.style.background = st[2]; span.style.fontSize = SUB_SIZES[s.subSize][1] + 'px';
@@ -63,7 +90,7 @@ var Player = (function () {
     el.style.display = 'block';
     if (!av) {
       video.src = o.url;
-      video.onloadedmetadata = function () { if (startMs) video.currentTime = startMs / 1000; };
+      video.onloadedmetadata = function () { layout(); if (startMs) video.currentTime = startMs / 1000; };
       video.onended = function () { if (o && o.onEnd) o.onEnd(); };
       video.onerror = function () { fail('video'); };
       var pl = video.play(); if (pl && pl['catch']) pl['catch'](function () {});
@@ -83,12 +110,14 @@ var Player = (function () {
         layout();
         if (startMs) { try { av.seekTo(startMs); } catch (e) {} }
         av.play();
+        layout(); /* algumas TVs só informam o tamanho do vídeo depois de começar */
       }, function (e) { if (o === session) fail(e); });
     } catch (e) { fail(e); }
   }
   return {
     init: init, layout: layout,
     active: function () { return !!o; },
+    title: function () { return o && !o.live ? o.parent || o.id : null; },
     start: function (opts) {
       o = opts; document.body.className = 'playing'; saver(false); open(opts.startAt || 0);
       clearInterval(timer);
