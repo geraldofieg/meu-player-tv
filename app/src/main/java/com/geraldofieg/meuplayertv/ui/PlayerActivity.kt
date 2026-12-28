@@ -96,6 +96,7 @@ class PlayerActivity : AppCompatActivity() {
         closeFloating()
         open = WeakReference(this)
         setContentView(R.layout.activity_player)
+        Device.immersive(this)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
         ScreenPrefs.titleKey = if (liveZap) null else parentId ?: itemId
@@ -116,6 +117,12 @@ class PlayerActivity : AppCompatActivity() {
                 }
             })
         }
+    }
+
+    /** Depois de uma janela (ajustes, áudio, "continuar de") o Android traz as barras de volta: esconde de novo. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Device.immersive(this)
     }
 
     /** Entrega o player, ainda tocando, para a telinha da tela principal. */

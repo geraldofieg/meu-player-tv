@@ -1,4 +1,7 @@
 ## Nova versão
+- No celular: filme, canal e trailer ocupam a tela toda, sem a hora e sem os botões do Android. Para vê-los, arraste o dedo a partir da borda.
+
+## Versão 0.1.135 • 28/12/2026
 - No celular: ao ir para Filmes ou Séries, a telinha da TV ao vivo fecha e as capas voltam ao tamanho normal.
 
 ## Versão 0.1.132 • 28/12/2026

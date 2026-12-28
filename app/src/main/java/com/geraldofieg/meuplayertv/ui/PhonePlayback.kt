@@ -8,6 +8,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.util.Rational
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -26,6 +30,26 @@ object Device {
 
     fun canFloat(context: Context): Boolean = Build.VERSION.SDK_INT >= 26 && isPhone(context) &&
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /**
+     * Vídeo em tela cheia no celular: esconde a barra de cima (hora, sinal) e os botões do Android.
+     * Arrastar o dedo a partir da borda mostra as barras por alguns segundos.
+     */
+    fun immersive(activity: Activity) {
+        if (!isPhone(activity)) return
+        val window = activity.window
+        // Usa também a faixa ao lado da câmera, para não sobrar tarja de um lado só.
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     /** Encolhe a tela atual para a janela flutuante do Android. */
     fun float(activity: Activity): Boolean {

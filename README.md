@@ -75,7 +75,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 - Linha de cima: **Ao vivo | Filmes | Séries | dia, data e hora (24h) | Buscar | engrenagem**. A data começa alinhada com a lista; a busca ocupa o resto e, ao clicar, cresce por cima da data.
 - No fim do menu da engrenagem aparece o **vencimento da assinatura** (só Xtream, lido do servidor ao abrir o menu), em amarelo quando faltar 7 dias ou menos.
 - A engrenagem abre o menu com **Ajustes de tela e legenda**, **Ver log de diagnóstico**, **Configurar fonte**, **Sincronizar favoritos entre aparelhos**, **Novidades das versões** e **Procurar atualização**.
-- No celular o app abre sempre deitado.
+- No celular o app abre sempre deitado. No player e no trailer, as barras do Android ficam escondidas (`Device.immersive`); arrastar da borda mostra por alguns segundos.
 - **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app (APK e TV Samsung) mostra uma vez **tudo o que mudou desde a última versão que a pessoa tinha**, mesmo que ela tenha pulado várias. O texto fica em `app/src/main/assets/novidades.md`.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
