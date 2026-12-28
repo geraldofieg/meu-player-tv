@@ -26,6 +26,10 @@ Igual ao Fire TV. A consulta do guia com o vídeo aberto ainda precisa ser confe
 
 Botão de proporção na faixa (filmes e séries), faixa mais baixa e janela de ajustes no canto. No AVPlay, `setDisplayMethod` é chamado antes de `setDisplayRect`: na ordem inversa o 21:9 não mudava a imagem na TV do Geraldo. A correção foi testada só em navegador; falta confirmar na TV. O log de diagnóstico anota a área aplicada e a resolução do vídeo (linhas `tela:`).
 
+## Busca por cima da data (1.8.1)
+
+Só na Samsung: `layoutTop` não mede nada com a tela inicial escondida. No APK o topo é montado pelo Android e não usa essa conta.
+
 ## Último canal (1.6.0)
 
 Igual ao Fire TV: OK, OK volta para o último canal assistido por 10 segundos ou mais. Testado em navegador com servidor simulado; falta conferir na TV.

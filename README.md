@@ -12,7 +12,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
-| TV Samsung 65" (sala) | Tizen 1.8.0 publicada (proporção e faixa do vídeo) | Chega sozinha ao reabrir o app. Falta conferir o 21:9, o Automático e o botão de proporção na TV |
+| TV Samsung 65" (sala) | Tizen 1.8.1 (proporção, faixa do vídeo e correção da busca) | Chega sozinha ao reabrir o app. 21:9 e botão de proporção confirmados na TV. O Automático não detecta filme gravado esticado em 16:9, e a TV não aceita o modo Preencher (CROPPED_FULL) |
 | Celular | APK | 0.1.127 publicada (botão de proporção e ajustes no canto): falta testar |
 | Fire Stick (quarto) | APK | Atualizar para a 0.1.127 (não testada em aparelho) |
 
