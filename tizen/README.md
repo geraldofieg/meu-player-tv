@@ -22,6 +22,10 @@ Ainda sem trailer. A 1.3.0 passa a mostrar, uma vez depois de atualizar, tudo o 
 
 Igual ao Fire TV. A consulta do guia com o vídeo aberto ainda precisa ser conferida na TV (a conta permite 1 conexão). Testado em navegador com servidor simulado.
 
+## Proporção e faixa do vídeo (1.8.0)
+
+Botão de proporção na faixa (filmes e séries), faixa mais baixa e janela de ajustes no canto. No AVPlay, `setDisplayMethod` é chamado antes de `setDisplayRect`: na ordem inversa o 21:9 não mudava a imagem na TV do Geraldo. A correção foi testada só em navegador; falta confirmar na TV. O log de diagnóstico anota a área aplicada e a resolução do vídeo (linhas `tela:`).
+
 ## Último canal (1.6.0)
 
 Igual ao Fire TV: OK, OK volta para o último canal assistido por 10 segundos ou mais. Testado em navegador com servidor simulado; falta conferir na TV.

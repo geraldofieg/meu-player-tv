@@ -18,6 +18,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -97,6 +98,7 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
+        if (!liveZap) addAspectButton()
         if (liveZap) {
             // Canal ao vivo: os controles (pause etc.) só aparecem quando o usuário aperta OK,
             // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
@@ -441,7 +443,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun openSettings() {
-        ScreenSettingsDialog(this) { applyScreenPrefs() }.show()
+        ScreenSettingsDialog(this, corner = true) { applyScreenPrefs() }.show()
     }
 
     private fun resId(name: String): Int = resources.getIdentifier(name, "id", packageName)
@@ -453,6 +455,39 @@ class PlayerActivity : AppCompatActivity() {
     private fun addSettingsButton() {
         val playerView = findViewById<PlayerView>(R.id.playerView)
         playerView.findViewById<View>(resId("exo_settings"))?.setOnClickListener { openGearMenu() }
+    }
+
+    /** Filmes e séries: botão de proporção ao lado da engrenagem; cada OK passa para a próxima. */
+    private fun addAspectButton() {
+        val playerView = findViewById<PlayerView>(R.id.playerView)
+        val bar = playerView.findViewById<View>(resId("exo_basic_controls")) as? ViewGroup ?: return
+        val button = Button(this).apply {
+            id = View.generateViewId()
+            background = ContextCompat.getDrawable(context, R.drawable.button_background)
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            isAllCaps = false
+            maxLines = 1
+            minHeight = 0
+            minimumHeight = 0
+            stateListAnimator = null
+        }
+        fun label() {
+            button.text = "▭ ${prefs.aspect.shortLabel}"
+        }
+        button.setOnClickListener {
+            prefs.aspectIndex += 1
+            AppLog.i("AJUSTE", "proporção ${prefs.aspect}")
+            label()
+            applyAspect()
+            playerView.showController()
+        }
+        // O texto acompanha mudanças feitas na janela de ajustes.
+        button.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (button.text != "▭ ${prefs.aspect.shortLabel}") button.post { label() }
+        }
+        label()
+        bar.addView(button, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     private fun openGearMenu() {

@@ -3,13 +3,13 @@ package com.geraldofieg.meuplayertv.settings
 import android.content.Context
 
 /** Formas de mostrar o vídeo. [ratio] só vale para as opções que forçam uma proporção. */
-enum class AspectOption(val label: String, val ratio: Float?) {
-    AUTO("Automático (16:9 sem deformar)", null),
-    R16_9("Forçar 16:9", 16f / 9f),
-    R4_3("Forçar 4:3", 4f / 3f),
-    R21_9("Forçar 21:9 (cinema)", 21f / 9f),
-    CROP("Preencher a tela (corta as bordas)", null),
-    STRETCH("Esticar até as bordas (deforma)", null),
+enum class AspectOption(val label: String, val ratio: Float?, val shortLabel: String) {
+    AUTO("Automático (16:9 sem deformar)", null, "Automático"),
+    R16_9("Forçar 16:9", 16f / 9f, "16:9"),
+    R4_3("Forçar 4:3", 4f / 3f, "4:3"),
+    R21_9("Forçar 21:9 (cinema)", 21f / 9f, "21:9"),
+    CROP("Preencher a tela (corta as bordas)", null, "Preencher"),
+    STRETCH("Esticar até as bordas (deforma)", null, "Esticar"),
 }
 
 enum class SubtitleEdge { NONE, OUTLINE, SHADOW }

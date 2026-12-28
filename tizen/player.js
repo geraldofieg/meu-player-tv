@@ -1,5 +1,6 @@
 /* Player: usa o AVPlay da Samsung; no computador (teste) usa o <video>. */
 var ASPECTS = ['Automático (sem deformar)', 'Forçar 16:9', 'Forçar 4:3', 'Forçar 21:9 (cinema)', 'Preencher a tela (corta as bordas)', 'Esticar até as bordas (deforma)'];
+var ASPECTS_SHORT = ['Automático', '16:9', '4:3', '21:9', 'Preencher', 'Esticar'];
 var SUBS = [
   ['Branca com contorno preto', '#fff', 'transparent', '#000', true], ['Branca com sombra', '#fff', 'transparent', '#000', false],
   ['Branca sobre faixa preta', '#fff', 'rgba(0,0,0,.8)', '', false], ['Amarela com contorno preto', '#FFEB3B', 'transparent', '#000', true],
@@ -19,15 +20,23 @@ var Player = (function () {
     if (r) { if (W / H > r) W = H * r; else H = W / r; }
     return [Math.round((1920 - W) / 2), Math.round((1080 - H) / 2), Math.round(W), Math.round(H)];
   }
+  function videoSize() {
+    try {
+      var v = av.getCurrentStreamInfo().filter(function (t) { return t.type === 'VIDEO'; })[0], x = JSON.parse(v.extra_info);
+      return x.Width + 'x' + x.Height;
+    } catch (e) { return '?'; }
+  }
   function layout() {
     var s = Screen.get(), r = rect();
     var el = av ? document.getElementById('av') : video;
     el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px'; el.style.width = r[2] + 'px'; el.style.height = r[3] + 'px';
     if (av) {
-      try { av.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {}
       var mode = s.aspect === 0 ? 'PLAYER_DISPLAY_MODE_LETTER_BOX' : 'PLAYER_DISPLAY_MODE_FULL_SCREEN';
       if (s.aspect === 4) mode = 'PLAYER_DISPLAY_MODE_CROPPED_FULL';
       try { av.setDisplayMethod(mode); } catch (e2) { Log.add('PLAYER', 'modo de tela não aceito: ' + mode); }
+      /* a área vai por último: aplicada antes do modo, o 21:9 não mudava a imagem na TV */
+      try { av.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {}
+      Log.add('PLAYER', 'tela: ' + ASPECTS_SHORT[s.aspect] + ', área ' + r.join(',') + ', vídeo ' + videoSize());
     } else video.style.objectFit = ['contain', 'fill', 'fill', 'fill', 'cover', 'fill'][s.aspect];
     var st = SUBS[s.sub], span = document.querySelector('#sub span'), c = st[3];
     span.style.color = st[1]; span.style.background = st[2]; span.style.fontSize = SUB_SIZES[s.subSize][1] + 'px';

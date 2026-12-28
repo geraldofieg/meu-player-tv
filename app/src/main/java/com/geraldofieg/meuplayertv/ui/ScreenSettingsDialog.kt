@@ -1,7 +1,9 @@
 package com.geraldofieg.meuplayertv.ui
 
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -16,6 +18,8 @@ import com.geraldofieg.meuplayertv.settings.SubtitlePreset
 /** Janela com os ajustes de tela e de legenda. Cada mudança vale na hora e é salva. */
 class ScreenSettingsDialog(
     private val activity: AppCompatActivity,
+    /** Com o vídeo aberto: janela estreita no canto, sem escurecer, para ver a imagem mudando. */
+    private val corner: Boolean = false,
     private val onChanged: () -> Unit,
 ) {
     private val prefs = ScreenPrefs(activity)
@@ -55,8 +59,14 @@ class ScreenSettingsDialog(
 
         refresh()
         dialog.show()
-        val width = (activity.resources.displayMetrics.widthPixels * 0.7f).toInt()
-        dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val width = (activity.resources.displayMetrics.widthPixels * if (corner) 0.42f else 0.7f).toInt()
+        dialog.window?.apply {
+            if (corner) {
+                clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setGravity(Gravity.TOP or Gravity.END)
+            }
+            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         button(R.id.safePlus).requestFocus()
     }
 }
