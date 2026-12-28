@@ -1,4 +1,7 @@
 ## Nova versão
+- A proporção agora pula as opções que não mudam nada no vídeo aberto.
+
+## Versão 0.1.127 • 28/12/2026
 - Em filmes e séries há um botão de proporção na barra do vídeo: cada OK passa para a próxima.
 - A janela de Tela e legenda abre no canto, sem escurecer o vídeo.
 - A proporção que você escolher num filme ou série fica guardada só para ele; os outros abrem no Automático.

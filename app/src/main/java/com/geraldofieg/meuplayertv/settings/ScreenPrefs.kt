@@ -12,6 +12,34 @@ enum class AspectOption(val label: String, val ratio: Float?, val shortLabel: St
     STRETCH("Esticar até as bordas (deforma)", null, "Esticar"),
 }
 
+/**
+ * Opções que mudam de fato a imagem de um vídeo [video] numa tela [screen] (largura ÷ altura).
+ * Das que dão o mesmo resultado fica só a primeira. Sem o tamanho do vídeo, ficam todas.
+ */
+fun visibleAspects(video: Float, screen: Float): List<AspectOption> =
+    if (video <= 0f || screen <= 0f) AspectOption.entries.toList()
+    else AspectOption.entries.distinctBy { aspectResult(it, video, screen) }
+
+/** A próxima opção, a partir de [current], que muda a imagem. */
+fun nextAspect(current: AspectOption, video: Float, screen: Float): AspectOption {
+    val list = visibleAspects(video, screen)
+    val here = if (video <= 0f || screen <= 0f) list.indexOf(current)
+    else list.indexOfFirst { aspectResult(it, video, screen) == aspectResult(current, video, screen) }
+    return list[(here + 1) % list.size]
+}
+
+private fun aspectResult(option: AspectOption, video: Float, screen: Float): String {
+    fun same(a: Float, b: Float) = kotlin.math.abs(a - b) < 0.02f
+    return when (option) {
+        AspectOption.STRETCH -> "cheia"
+        AspectOption.CROP -> if (same(video, screen)) "cheia" else "cortada"
+        else -> {
+            val ratio = option.ratio ?: video
+            if (same(ratio, screen)) "cheia" else Math.round(ratio * 50).toString()
+        }
+    }
+}
+
 enum class SubtitleEdge { NONE, OUTLINE, SHADOW }
 
 /** Estilos de legenda. As cores são ARGB. */
@@ -63,6 +91,10 @@ class ScreenPrefs(context: Context) {
         set(value) = prefs.edit().putInt("sub_size", value.coerceIn(0, SUBTITLE_SIZES.lastIndex)).apply()
 
     val aspect: AspectOption get() = AspectOption.entries[aspectIndex]
+
+    fun cycleAspect() {
+        aspectIndex = nextAspect(aspect, videoRatio, screenRatio).ordinal
+    }
     val subtitleStyle: SubtitlePreset get() = SubtitlePreset.entries[subtitleStyleIndex]
 
     /** Volta ao padrão, sem apagar a proporção guardada dos outros títulos. */
@@ -75,6 +107,9 @@ class ScreenPrefs(context: Context) {
     companion object {
         /** Filme ou série aberto no player; nulo fora dele e nos canais ao vivo. */
         var titleKey: String? = null
+        /** Formato do vídeo aberto e da área do player (largura ÷ altura); zero quando não se sabe. */
+        var videoRatio = 0f
+        var screenRatio = 0f
         const val DEFAULT_MARGIN = 4
         const val MAX_MARGIN = 10
         const val MIN_SIZE = 50

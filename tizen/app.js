@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
 var VERSION = '1.8.1';
-var NEWS = 'Versão 1.8.1 (Samsung)\n- Corrigido: o campo de busca às vezes cobria a data e a engrenagem.\n\nVersão 1.8.0 (Samsung)\n- Em filmes e séries há um botão de proporção na faixa: cada OK passa para a próxima.\n- A faixa de baixo ficou mais baixa e mais transparente.\n- A janela de Tela e legenda abre no canto, sem escurecer o vídeo.\n- Proporção Automática: o app lê o tamanho do vídeo e coloca as tarjas sozinho.\n- A proporção que você escolher num filme ou série fica guardada só para ele.\n- Ajuste na proporção 21:9.\n\nVersão 1.7.0 (Samsung)\n- Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.\n\nVersão 1.6.0 (Samsung)\n- Canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.\n\nVersão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var NEWS = 'Versão 1.8.1 (Samsung)\n- Corrigido: o campo de busca às vezes cobria a data e a engrenagem.\n- A proporção agora pula as opções que não mudam nada no vídeo aberto.\n\nVersão 1.8.0 (Samsung)\n- Em filmes e séries há um botão de proporção na faixa: cada OK passa para a próxima.\n- A faixa de baixo ficou mais baixa e mais transparente.\n- A janela de Tela e legenda abre no canto, sem escurecer o vídeo.\n- Proporção Automática: o app lê o tamanho do vídeo e coloca as tarjas sozinho.\n- A proporção que você escolher num filme ou série fica guardada só para ele.\n- Ajuste na proporção 21:9.\n\nVersão 1.7.0 (Samsung)\n- Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.\n\nVersão 1.6.0 (Samsung)\n- Canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.\n\nVersão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -329,6 +329,7 @@ function openLog() {
 }
 function openScreenSettings(focus) {
   var s = Screen.get();
+  function nextAspect(d) { return Player.active() ? Player.nextAspect(s.aspect, d) : (s.aspect + 6 + d) % 6; }
   function apply(k, v, i) {
     Screen.set(k, v); applyMargin(); if (Player.active()) Player.layout();
     openScreenSettings(i);
@@ -336,7 +337,7 @@ function openScreenSettings(focus) {
   openModal('<h2>Tela e legenda (◀ ▶ mudam o valor)</h2>' + btn('margin', 'Margem de segurança: ' + s.margin + '%') + btn('aspect', 'Proporção: ' + ASPECTS[s.aspect]) +
     btn('size', 'Tamanho da imagem: ' + s.size + '%') + btn('sub', 'Legenda: ' + SUBS[s.sub][0]) + btn('subSize', 'Tamanho da legenda: ' + SUB_SIZES[s.subSize][0]) +
     btn('reset', 'Restaurar o padrão') + btn('ok', 'Fechar'), {
-      margin: function (i) { apply('margin', (s.margin + 1) % 11, i); }, aspect: function (i) { apply('aspect', (s.aspect + 1) % 6, i); },
+      margin: function (i) { apply('margin', (s.margin + 1) % 11, i); }, aspect: function (i) { apply('aspect', nextAspect(1), i); },
       size: function (i) { apply('size', s.size >= 100 ? 50 : s.size + 5, i); }, sub: function (i) { apply('sub', (s.sub + 1) % 6, i); },
       subSize: function (i) { apply('subSize', (s.subSize + 1) % 4, i); },
       reset: function (i) { Screen.reset(); apply('margin', 4, i); }, ok: closeModal
@@ -346,7 +347,8 @@ function openScreenSettings(focus) {
       var name = focusables()[i].getAttribute('data-a');
       if (name === 'margin') apply(name, Math.max(0, Math.min(10, s.margin + d)), i);
       else if (name === 'size') apply(name, Math.max(50, Math.min(100, s.size + 5 * d)), i);
-      else if (name === 'aspect' || name === 'sub') apply(name, (s[name] + 6 + d) % 6, i);
+      else if (name === 'aspect') apply(name, nextAspect(d), i);
+      else if (name === 'sub') apply(name, (s.sub + 6 + d) % 6, i);
       else if (name === 'subSize') apply(name, Math.max(0, Math.min(3, s.subSize + d)), i);
       return true;
     } });
@@ -566,7 +568,7 @@ function playerKey(k) {
     if (a === 'rw') Player.seek(-10000);
     if (a === 'ff') Player.seek(10000);
     if (a === 'gear') { hideHud(); return openScreenSettings(); }
-    if (a === 'aspect') { Screen.set('aspect', (Screen.get().aspect + 1) % ASPECTS.length); Player.layout(); }
+    if (a === 'aspect') { Screen.set('aspect', Player.nextAspect(Screen.get().aspect, 1)); Player.layout(); }
     if (a === 'audio') {
       var actions = {}, html = '<h2>Idioma do áudio</h2>';
       Player.audios().forEach(function (t, n) { html += btn('a' + n, t.label); actions['a' + n] = function () { Player.setAudio(t.index); closeModal(); }; });

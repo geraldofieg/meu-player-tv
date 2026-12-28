@@ -48,7 +48,7 @@ class ScreenSettingsDialog(
 
         button(R.id.safeMinus).setOnClickListener { prefs.safeMargin -= 1; changed("margem") }
         button(R.id.safePlus).setOnClickListener { prefs.safeMargin += 1; changed("margem") }
-        button(R.id.aspectButton).setOnClickListener { prefs.aspectIndex += 1; changed("proporção") }
+        button(R.id.aspectButton).setOnClickListener { prefs.cycleAspect(); changed("proporção") }
         button(R.id.sizeMinus).setOnClickListener { prefs.sizePercent -= 5; changed("tamanho") }
         button(R.id.sizePlus).setOnClickListener { prefs.sizePercent += 5; changed("tamanho") }
         button(R.id.subStyleButton).setOnClickListener { prefs.subtitleStyleIndex += 1; changed("estilo da legenda") }

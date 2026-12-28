@@ -270,7 +270,10 @@ class PlayerActivity : AppCompatActivity() {
         player?.removeListener(sizeListener)
         player?.release()
         player = null
-        if (open?.get() === this) ScreenPrefs.titleKey = null
+        if (open?.get() === this) {
+            ScreenPrefs.titleKey = null
+            ScreenPrefs.videoRatio = 0f
+        }
         super.onStop()
         // Saiu do vídeo (ou desligou a TV): manda a posição para os outros aparelhos.
         CloudSync.sync(this)
@@ -479,7 +482,7 @@ class PlayerActivity : AppCompatActivity() {
             button.text = "▭ ${prefs.aspect.shortLabel}"
         }
         button.setOnClickListener {
-            prefs.aspectIndex += 1
+            prefs.cycleAspect()
             AppLog.i("AJUSTE", "proporção ${prefs.aspect}")
             label()
             applyAspect()
@@ -582,6 +585,8 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             0f
         }
+        ScreenPrefs.videoRatio = natural
+        ScreenPrefs.screenRatio = if (playerView.height > 0) playerView.width.toFloat() / playerView.height else 0f
         val ratio = option.ratio ?: natural
         if (ratio > 0f) frame.setAspectRatio(ratio)
         applySize(playerView, frame)
