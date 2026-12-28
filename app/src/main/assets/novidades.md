@@ -1,4 +1,7 @@
 ## Nova versão
+- No celular: ao ir para Filmes ou Séries, a telinha da TV ao vivo fecha e as capas voltam ao tamanho normal.
+
+## Versão 0.1.132 • 28/12/2026
 - A proporção agora pula as opções que não mudam nada no vídeo aberto.
 
 ## Versão 0.1.127 • 28/12/2026

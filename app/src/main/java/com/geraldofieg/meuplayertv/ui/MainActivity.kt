@@ -652,6 +652,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun select(newTab: Tab) {
         ParentalLock.lock()
+        // A telinha é só do ao vivo: ir para Filmes ou Séries encerra o canal e devolve o espaço às capas.
+        if (previewing && newTab != Tab.LIVE) closePreview()
         tab = newTab
         render()
     }

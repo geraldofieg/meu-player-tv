@@ -98,7 +98,7 @@ Com os controles escondidos, **▲ ou ◀** vai para o canal de cima na lista do
 
 Só no celular Android (`Device.isPhone` desliga tudo no Fire TV e em TVs):
 
-- **Telinha na lista** (só ao vivo): em tela cheia, **Voltar** leva para a lista com o canal continuando à direita. Tocar em outro canal troca a telinha; tocar na telinha (ou no mesmo canal) volta à tela cheia; **Voltar** de novo fecha.
+- **Telinha na lista** (só ao vivo): em tela cheia, **Voltar** leva para a lista com o canal continuando à direita. Tocar em outro canal troca a telinha; tocar na telinha (ou no mesmo canal) volta à tela cheia; **Voltar** de novo fecha. Ir para a aba **Filmes** ou **Séries** também fecha a telinha e para o canal.
 - **Janela flutuante:** o botão **Início** encolhe o vídeo (PIP do Android 8+), a partir da tela cheia (canal, filme ou episódio) ou da lista com a telinha. Bloquear a tela para o vídeo.
 - **Lista compacta:** na aba Ao vivo, cada canal usa `item_channel_compact.xml`, com ícone menor e altura calculada para caberem 5.
 - **Setas na tela** (só ao vivo): em tela cheia, ⏮ e ⏭ da barra do player vão para o canal de cima e de baixo da lista.
