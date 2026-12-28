@@ -1,6 +1,7 @@
 ## Nova versão
 - Em filmes e séries há um botão de proporção na barra do vídeo: cada OK passa para a próxima.
 - A janela de Tela e legenda abre no canto, sem escurecer o vídeo.
+- A proporção que você escolher num filme ou série fica guardada só para ele; os outros abrem no Automático.
 
 ## Versão 0.1.122 • 27/12/2026
 - Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.

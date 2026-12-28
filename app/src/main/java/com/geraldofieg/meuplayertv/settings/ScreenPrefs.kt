@@ -42,9 +42,12 @@ class ScreenPrefs(context: Context) {
         get() = prefs.getInt("safe_margin", DEFAULT_MARGIN).coerceIn(0, MAX_MARGIN)
         set(value) = prefs.edit().putInt("safe_margin", value.coerceIn(0, MAX_MARGIN)).apply()
 
+    /** Em filme e série a proporção é guardada por título (começa no Automático). */
+    private val aspectKey: String get() = titleKey?.let { "aspect_$it" } ?: "aspect"
+
     var aspectIndex: Int
-        get() = prefs.getInt("aspect", 0).coerceIn(0, AspectOption.entries.lastIndex)
-        set(value) = prefs.edit().putInt("aspect", Math.floorMod(value, AspectOption.entries.size)).apply()
+        get() = prefs.getInt(aspectKey, 0).coerceIn(0, AspectOption.entries.lastIndex)
+        set(value) = prefs.edit().putInt(aspectKey, Math.floorMod(value, AspectOption.entries.size)).apply()
 
     /** Tamanho da imagem, em % da área disponível. */
     var sizePercent: Int
@@ -62,9 +65,16 @@ class ScreenPrefs(context: Context) {
     val aspect: AspectOption get() = AspectOption.entries[aspectIndex]
     val subtitleStyle: SubtitlePreset get() = SubtitlePreset.entries[subtitleStyleIndex]
 
-    fun reset() = prefs.edit().clear().apply()
+    /** Volta ao padrão, sem apagar a proporção guardada dos outros títulos. */
+    fun reset() {
+        val edit = prefs.edit()
+        prefs.all.keys.filter { !it.startsWith("aspect_") || it == aspectKey }.forEach { edit.remove(it) }
+        edit.apply()
+    }
 
     companion object {
+        /** Filme ou série aberto no player; nulo fora dele e nos canais ao vivo. */
+        var titleKey: String? = null
         const val DEFAULT_MARGIN = 4
         const val MAX_MARGIN = 10
         const val MIN_SIZE = 50

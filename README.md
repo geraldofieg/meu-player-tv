@@ -125,6 +125,8 @@ A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à di
 
 Abra pela engrenagem da tela principal, pela **engrenagem da barra do player** ou pela tecla **Menu** do controle. Se o vídeo tiver mais de um idioma de áudio, a engrenagem do player também oferece **Idioma do áudio**. As mudanças valem na hora e ficam salvas. Com o vídeo aberto, a janela fica no canto, sem escurecer a imagem. Em filmes e séries há também o botão **▭ proporção** na barra do vídeo: cada OK passa para a próxima.
 
+Em filmes e séries a proporção escolhida vale **só para aquele título** (na série, para todos os episódios) e fica no aparelho; os demais abrem no Automático. Canais ao vivo usam uma escolha única. O Automático segue o tamanho informado pelo vídeo: um arquivo gravado já esticado em 16:9 não é detectado, e aí se escolhe 21:9 à mão.
+
 Num vídeo que já é 16:9 (tela de 16:9), Automático, Forçar 16:9, Preencher e Esticar mostram a mesma imagem; só 4:3 e 21:9 mudam.
 
 | Ajuste | Opções |

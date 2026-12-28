@@ -98,6 +98,7 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
         title = intent.getStringExtra(EXTRA_NAME).orEmpty()
         addSettingsButton()
+        ScreenPrefs.titleKey = if (liveZap) null else parentId ?: itemId
         if (!liveZap) addAspectButton()
         if (liveZap) {
             // Canal ao vivo: os controles (pause etc.) só aparecem quando o usuário aperta OK,
@@ -157,6 +158,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        ScreenPrefs.titleKey = if (liveZap) null else parentId ?: itemId
         val url = currentUrl ?: intent.getStringExtra(EXTRA_URL)
         if (url.isNullOrBlank()) {
             Toast.makeText(this, "O item não possui endereço de reprodução.", Toast.LENGTH_LONG).show()
@@ -268,6 +270,7 @@ class PlayerActivity : AppCompatActivity() {
         player?.removeListener(sizeListener)
         player?.release()
         player = null
+        if (open?.get() === this) ScreenPrefs.titleKey = null
         super.onStop()
         // Saiu do vídeo (ou desligou a TV): manda a posição para os outros aparelhos.
         CloudSync.sync(this)
