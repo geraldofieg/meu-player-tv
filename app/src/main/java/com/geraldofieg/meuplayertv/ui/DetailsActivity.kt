@@ -2,6 +2,8 @@ package com.geraldofieg.meuplayertv.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -12,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import coil.load
 import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.ContentRepository
+import com.geraldofieg.meuplayertv.data.Downloads
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
@@ -20,6 +23,77 @@ import kotlinx.coroutines.launch
 
 /** Tela de detalhes do filme: capa, sinopse, ficha técnica, Assistir e Favorito. */
 class DetailsActivity : AppCompatActivity() {
+    private val phone by lazy { Device.isPhone(this) }
+    private val handler = Handler(Looper.getMainLooper())
+    private var sizeHint = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            Downloads.refresh(this@DetailsActivity)
+            showDownload()
+            handler.postDelayed(this, 1_000)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (phone) handler.post(tick)
+    }
+
+    override fun onStop() {
+        handler.removeCallbacks(tick)
+        super.onStop()
+    }
+
+    private fun showDownload() {
+        val id = intent.getStringExtra(EXTRA_ID).orEmpty()
+        val button = findViewById<Button>(R.id.detailsDownload)
+        val info = findViewById<TextView>(R.id.detailsDownloadInfo)
+        val bar = findViewById<ProgressBar>(R.id.detailsDownloadBar)
+        val state = Downloads.get(this, id)?.let { Downloads.state(this, it) }
+        button.visibility = View.VISIBLE
+        info.visibility = View.VISIBLE
+        button.text = when {
+            state == null || state.item.failed -> if (sizeHint > 0) "Baixar · ${Downloads.size(sizeHint)}" else "Baixar"
+            state.item.done -> "Apagar download"
+            else -> "Cancelar download"
+        }
+        info.text = state?.label ?: "Só baixa no Wi-Fi. Livre no celular: ${Downloads.size(Downloads.freeBytes(this))}."
+        bar.visibility = if (state?.active == true) View.VISIBLE else View.GONE
+        bar.progress = state?.percent ?: 0
+    }
+
+    private fun setUpDownload(id: String, name: String, url: String) {
+        // Tela de celular: capa menor para caberem os quatro botões.
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        findViewById<View>(R.id.detailsCover).apply {
+            layoutParams = layoutParams.apply {
+                width = dp(150)
+                height = dp(225)
+            }
+        }
+        (findViewById<View>(R.id.detailsCover).parent as View).setPadding(dp(20), dp(20), dp(20), dp(12))
+        findViewById<Button>(R.id.detailsDownload).setOnClickListener {
+            val item = Downloads.get(this, id)
+            if (item == null || item.failed) {
+                // O nome da categoria costuma dizer se é dublado ou legendado.
+                val group = intent.getStringExtra(EXTRA_GROUP).orEmpty()
+                DownloadUi.start(this, id, name, group, url, null, sizeHint)
+                showDownload()
+            } else {
+                DownloadUi.askRemove(this, id) { showDownload() }
+            }
+        }
+        showDownload()
+        // Tamanho do arquivo, para mostrar no botão (se o servidor informar).
+        if (Downloads.get(this, id) == null && !Downloads.busy(this)) {
+            lifecycleScope.launch {
+                sizeHint = ContentRepository().fileSize(url)
+                showDownload()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_details)
@@ -38,7 +112,8 @@ class DetailsActivity : AppCompatActivity() {
         val favorites = FavoritesStore(this)
         val favoriteButton = findViewById<Button>(R.id.detailsFavorite)
         fun updateFavorite() {
-            favoriteButton.text = if (favorites.contains(itemId)) "★ Tirar dos favoritos" else "☆ Favoritar"
+            val on = favorites.contains(itemId)
+            favoriteButton.text = if (on) (if (phone) "★ Favorito" else "★ Tirar dos favoritos") else "☆ Favoritar"
         }
         updateFavorite()
         favoriteButton.setOnClickListener {
@@ -48,13 +123,19 @@ class DetailsActivity : AppCompatActivity() {
 
         val playButton = findViewById<Button>(R.id.detailsPlay)
         playButton.isEnabled = !url.isNullOrBlank()
-        playButton.setOnClickListener {
+        fun open(address: String?) {
             startActivity(Intent(this, PlayerActivity::class.java).apply {
-                putExtra(PlayerActivity.EXTRA_URL, url)
+                putExtra(PlayerActivity.EXTRA_URL, address)
                 putExtra(PlayerActivity.EXTRA_NAME, name)
                 putExtra(PlayerActivity.EXTRA_ID, itemId)
             })
         }
+        playButton.setOnClickListener {
+            // Já baixado: toca do celular, sem usar a internet.
+            val local = if (phone) Downloads.localUrl(this, itemId) else null
+            if (local != null) open(local) else DownloadUi.confirmStream(this) { open(url) }
+        }
+        if (phone && !url.isNullOrBlank()) setUpDownload(itemId, name, url)
         playButton.requestFocus()
 
         val profile = SecureProfileStore(this).load()

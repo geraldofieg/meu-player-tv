@@ -3,6 +3,7 @@ package com.geraldofieg.meuplayertv.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -24,6 +25,12 @@ interface EpgProvider {
     fun request(item: TvContent)
 }
 
+interface EpisodeDownloads {
+    fun status(item: TvContent): String?
+    fun button(item: TvContent): String
+    fun onClick(item: TvContent)
+}
+
 class ContentAdapter(
     private val onClick: (TvContent) -> Unit,
     private val onLongClick: (TvContent) -> Unit,
@@ -32,6 +39,9 @@ class ContentAdapter(
     private var items: List<TvContent> = emptyList()
     private var favoriteIds: Set<String> = emptySet()
     var epgProvider: EpgProvider? = null
+
+    /** Botão de download nos episódios (celular): texto da situação e texto do botão. */
+    var downloads: EpisodeDownloads? = null
 
     /** Mostra a estrela nos itens favoritos. Fica desligada dentro da própria lista de Favoritos. */
     var showFavoriteMark: Boolean = true
@@ -132,7 +142,14 @@ class ContentAdapter(
             holder.progress.visibility = View.GONE
         }
 
+        val actions = downloads
+        holder.download?.visibility = if (actions == null) View.GONE else View.VISIBLE
+        holder.download?.text = actions?.button(item).orEmpty()
+        holder.download?.setOnClickListener { actions?.onClick(item) }
+        val status = actions?.status(item)
+
         val extra = when {
+            status != null -> status
             next != null -> "Depois: ${next.title}  •  ${hour(next.startMillis)}"
             !item.plot.isNullOrBlank() -> item.plot
             else -> null
@@ -164,6 +181,8 @@ class ContentAdapter(
         val group: TextView = view.findViewById(R.id.itemGroup)
         val progress: ProgressBar = view.findViewById(R.id.itemProgress)
         val extra: TextView = view.findViewById(R.id.itemExtra)
+        /** A linha compacta de canais não tem este botão. */
+        val download: Button? = view.findViewById(R.id.itemDownload)
     }
 
     class PosterHolder(view: View) : RecyclerView.ViewHolder(view) {

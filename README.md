@@ -8,12 +8,12 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 **Regra: toda mudança atualiza este README** (e o `tizen/README.md`, se tocar a versão Samsung), na mesma entrega. O Geraldo não é programador: responder em português do Brasil, sem jargão, e avisar sobre custo e sobre o que muda no uso.
 
-**Situação em 28/12/2026:**
+**Situação em 29/12/2026:**
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
 | TV Samsung 65" (sala) | Tizen 1.8.1 publicada (proporção, faixa do vídeo e correção da busca) | Chega sozinha ao reabrir o app. 21:9 e botão de proporção confirmados na TV. O Automático não detecta filme gravado esticado em 16:9, e a TV não aceita o modo Preencher (CROPPED_FULL) |
-| Celular | APK | 0.1.135 publicada (telinha fecha ao ir para Filmes ou Séries; botão de proporção, ajustes no canto): falta testar |
+| Celular | APK | Versão nova com **downloads** e **botão de legenda** (só no celular): falta testar no aparelho |
 | Fire Stick (quarto) | APK | Atualizar para a 0.1.135 (não testada em aparelho; a correção da telinha só muda o celular) |
 
 Os favoritos de filmes que já estão no Fire Stick sobem para a nuvem na primeira sincronização dele; as listas se somam.
@@ -103,6 +103,16 @@ Só no celular Android (`Device.isPhone` desliga tudo no Fire TV e em TVs):
 - **Lista compacta:** na aba Ao vivo, cada canal usa `item_channel_compact.xml`, com ícone menor e altura calculada para caberem 5.
 - **Setas na tela** (só ao vivo): em tela cheia, ⏮ e ⏭ da barra do player vão para o canal de cima e de baixo da lista.
 - É sempre **um único player e um canal só** (`ui/PhonePlayback.kt`), por causa do limite de 1 conexão da conta.
+
+### No celular: baixar filmes e episódios
+
+Só no celular (`Device.isPhone`); Fire TV e Samsung não mudam (exceção combinada à regra das duas versões).
+
+- **Baixar** fica na ficha do filme e em cada episódio. Quem baixa é o `DownloadManager` do Android: só no Wi-Fi, **um por vez** (os outros ficam na fila), com notificação, numa pasta privada do app (desinstalar apaga tudo). Código em `data/Downloads.kt` e `ui/DownloadUi.kt`.
+- O grupo **⬇ Baixados** aparece em Filmes e Séries e lista tudo, com Assistir e Apagar. Sem conexão, o app abre direto nele.
+- O áudio e as legendas embutidas vêm dentro do arquivo. O botão **Legenda** do player (filmes e episódios) escolhe ou desliga; legenda gravada na imagem não dá para desligar.
+- **Limite de 1 conexão:** abrir um vídeo da internet durante um download mostra um aviso. **A testar no aparelho:** se o download derruba as TVs (ou o contrário) e se o servidor informa o tamanho antes de baixar.
+- Segunda etapa, ainda não feita: buscar legenda no OpenSubtitles.
 
 ### Filme
 

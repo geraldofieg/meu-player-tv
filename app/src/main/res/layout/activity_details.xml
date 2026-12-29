@@ -53,6 +53,13 @@
                 android:text="@string/play" />
 
             <Button
+                android:id="@+id/detailsDownload"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:visibility="gone" />
+
+            <Button
                 android:id="@+id/detailsFavorite"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -67,6 +74,26 @@
                 android:text="@string/trailer"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <!-- Só no celular. -->
+        <TextView
+            android:id="@+id/detailsDownloadInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/detailsDownloadBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="4dp"
+            android:max="100"
+            android:progressTint="@color/primary"
+            android:visibility="gone" />
 
         <ProgressBar
             android:id="@+id/detailsProgress"
