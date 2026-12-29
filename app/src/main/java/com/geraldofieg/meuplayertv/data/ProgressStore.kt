@@ -31,6 +31,11 @@ class ProgressStore(context: Context) {
         removed.edit().putLong(id, System.currentTimeMillis()).apply()
     }
 
+    /** Tira um filme, ou todos os episódios de uma série, do "continuar assistindo". */
+    fun remove(itemId: String) {
+        all().filter { (id, p) -> id == itemId || p.parentId == itemId }.keys.forEach(::clear)
+    }
+
     /** Tudo o que a sincronização manda: posições e remoções (posição 0). */
     fun state(): Map<String, Progress> =
         removed.all.mapNotNull { (id, at) -> (at as? Long)?.let { id to Progress(0, 0, it) } }.toMap() + all()
