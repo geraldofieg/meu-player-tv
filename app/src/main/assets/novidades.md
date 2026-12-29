@@ -1,4 +1,7 @@
 ## Nova versão
+- Em "Continuar assistindo", segure OK (no celular, segure o dedo) para tirar o item da lista.
+
+## Versão 0.1.142 • 29/12/2026
 - No celular: botão Baixar nos filmes e episódios, para assistir sem internet. Baixa só no Wi-Fi, um por vez; o que foi baixado fica no grupo "Baixados".
 - No celular: botão Legenda no vídeo, para ligar, trocar ou desligar a legenda que vem no arquivo.
 - Atenção: a conta permite um acesso por vez, então baixar pode atrapalhar quem estiver assistindo em outro aparelho.

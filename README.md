@@ -12,7 +12,7 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 | Onde | Versão | Estado |
 | --- | --- | --- |
-| TV Samsung 65" (sala) | Tizen 1.8.1 publicada (proporção, faixa do vídeo e correção da busca) | Chega sozinha ao reabrir o app. 21:9 e botão de proporção confirmados na TV. O Automático não detecta filme gravado esticado em 16:9, e a TV não aceita o modo Preencher (CROPPED_FULL) |
+| TV Samsung 65" (sala) | Tizen 1.8.2 (tirar itens de Continuar assistindo) | Chega sozinha ao reabrir o app. 21:9 e botão de proporção confirmados na TV. O Automático não detecta filme gravado esticado em 16:9, e a TV não aceita o modo Preencher (CROPPED_FULL) |
 | Celular | APK | Versão nova com **downloads** e **botão de legenda** (só no celular): falta testar no aparelho |
 | Fire Stick (quarto) | APK | Atualizar para a 0.1.135 (não testada em aparelho; a correção da telinha só muda o celular) |
 
@@ -79,6 +79,7 @@ Para mudar a fonte depois: engrenagem (canto direito da barra de cima) → **Con
 - **Novidades das versões** mostra o que mudou em cada versão. Depois de cada atualização, o app (APK e TV Samsung) mostra uma vez **tudo o que mudou desde a última versão que a pessoa tinha**, mesmo que ela tenha pulado várias. O texto fica em `app/src/main/assets/novidades.md`.
 - Coluna da esquerda: categorias. Ao andar nela, a lista da direita troca sozinha. Aperte a seta para a direita para entrar na lista.
 - **Segure OK** em um item para adicionar ou remover dos favoritos. Os favoritos são separados por aba. A estrela aparece nas listas normais e não aparece dentro de **Favoritos**.
+- Dentro de **Continuar assistindo**, segurar OK **tira o item da lista** (não mexe nos favoritos). Na série, saem os pontos de parada de todos os episódios.
 - **Continuar assistindo** aparece em Filmes e Séries quando há algo começado e não terminado.
 - O app sempre começa em **Ao vivo → Favoritos**, com o primeiro canal selecionado: ao abrir, ao ligar a TV e ao voltar pelo botão Home.
 - As duas colunas têm uma **barrinha de rolagem** à direita, que mostra em que altura da lista você está.

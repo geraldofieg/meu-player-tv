@@ -163,8 +163,13 @@ class MainActivity : AppCompatActivity() {
         adapter = ContentAdapter(
             onClick = ::openItem,
             onLongClick = { item ->
-                val added = favorites.toggle(item.id)
-                Toast.makeText(this, if (added) "Adicionado aos favoritos" else "Removido dos favoritos", Toast.LENGTH_SHORT).show()
+                if (inContinueList()) {
+                    ProgressStore(this).remove(item.id)
+                    Toast.makeText(this, "Removido de Continuar assistindo", Toast.LENGTH_SHORT).show()
+                } else {
+                    val added = favorites.toggle(item.id)
+                    Toast.makeText(this, if (added) "Adicionado aos favoritos" else "Removido dos favoritos", Toast.LENGTH_SHORT).show()
+                }
                 refreshAfterFavoriteChange()
                 syncNow()
             },
@@ -495,6 +500,9 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    /** Dentro de "Continuar assistindo" (sem busca), segurar OK tira da lista em vez de favoritar. */
+    private fun inContinueList() = searchQuery.isBlank() && selectedCategory[tab] == KEY_CONTINUE
+
     /** Junta favoritos e "continuar assistindo" com os outros aparelhos; só redesenha se algo mudou. */
     private fun syncNow(showResult: Boolean = false) {
         CloudSync.sync(this) { result ->
@@ -797,6 +805,7 @@ class MainActivity : AppCompatActivity() {
         val protectedNow = isLockedKey(key) && !ParentalLock.unlocked
         val query = normalize(searchQuery)
         searchJob?.cancel()
+        findViewById<TextView>(R.id.hintText).setText(if (inContinueList()) R.string.continue_hint else R.string.favorite_hint)
 
         if (query.isEmpty() && key == KEY_DOWNLOADS) {
             showDownloads()

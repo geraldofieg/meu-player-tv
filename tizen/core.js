@@ -62,6 +62,11 @@ var Progress = {
     var r = Store.get('removed', {}); delete a[id]; r[id] = Date.now();
     Store.set('progress', a); Store.set('removed', r);
   },
+  /* Tira um filme, ou todos os episódios de uma série, do "continuar assistindo". */
+  remove: function (itemId) {
+    var a = Progress.all();
+    Object.keys(a).forEach(function (id) { if (id === itemId || a[id].parent === itemId) Progress.clear(id); });
+  },
   /* {id: [posição, duração, quando, série]}; posição 0 = removido */
   state: function () {
     var a = Progress.all(), r = Store.get('removed', {}), out = {};

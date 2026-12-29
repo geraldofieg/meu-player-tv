@@ -180,6 +180,7 @@
         android:layout_height="wrap_content"
         android:paddingHorizontal="26dp"
         android:paddingVertical="4dp"
+        android:id="@+id/hintText"
         android:text="@string/favorite_hint"
         android:textColor="@color/text_secondary"
         android:textSize="11sp" />
