@@ -69,4 +69,12 @@
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
+
+    <!-- Só no celular, na lista de episódios. -->
+    <Button
+        android:id="@+id/itemDownload"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:visibility="gone" />
 </LinearLayout>

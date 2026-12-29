@@ -24,6 +24,18 @@ class ContentRepository(
         SourceType.XTREAM -> xtreamClient.loadCatalog(profile)
     }
 
+    /** Tamanho do arquivo em bytes, sem baixá-lo; 0 se o servidor não informar. */
+    suspend fun fileSize(url: String): Long = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = okhttp3.Request.Builder().url(url).head()
+                .header("User-Agent", XtreamClient.XTREAM_USER_AGENT).build()
+            client.newCall(request).execute().use { response ->
+                val length = response.header("Content-Length")?.toLongOrNull() ?: 0L
+                if (response.isSuccessful && length > 1_000_000L) length else 0L
+            }
+        }.getOrDefault(0L)
+    }
+
     suspend fun loadSeriesDetails(profile: Profile, seriesId: Int) = xtreamClient.loadSeriesDetails(profile, seriesId)
 
     suspend fun loadMovieDetails(profile: Profile, vodId: Int): MediaDetails =

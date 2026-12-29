@@ -1,4 +1,9 @@
 ## Nova versão
+- No celular: botão Baixar nos filmes e episódios, para assistir sem internet. Baixa só no Wi-Fi, um por vez; o que foi baixado fica no grupo "Baixados".
+- No celular: botão Legenda no vídeo, para ligar, trocar ou desligar a legenda que vem no arquivo.
+- Atenção: a conta permite um acesso por vez, então baixar pode atrapalhar quem estiver assistindo em outro aparelho.
+
+## Versão 0.1.139 • 29/12/2026
 - No celular: filme, canal e trailer ocupam a tela toda, sem a hora e sem os botões do Android. Para vê-los, arraste o dedo a partir da borda.
 
 ## Versão 0.1.135 • 28/12/2026

@@ -101,6 +101,7 @@ class PlayerActivity : AppCompatActivity() {
         addSettingsButton()
         ScreenPrefs.titleKey = if (liveZap) null else parentId ?: itemId
         if (!liveZap) addAspectButton()
+        if (!liveZap && phone) addSubtitleButton()
         if (liveZap) {
             // Canal ao vivo: os controles (pause etc.) só aparecem quando o usuário aperta OK,
             // nunca sozinhos ao trocar de canal, para dar para seguir zapeando sem esperar.
@@ -503,6 +504,55 @@ class PlayerActivity : AppCompatActivity() {
         bar.addView(button, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
+    /** Celular, filmes e episódios: escolhe a legenda que vem dentro do arquivo. */
+    private fun addSubtitleButton() {
+        val playerView = findViewById<PlayerView>(R.id.playerView)
+        val bar = playerView.findViewById<View>(resId("exo_basic_controls")) as? ViewGroup ?: return
+        val button = Button(this).apply {
+            background = ContextCompat.getDrawable(context, R.drawable.button_background)
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            isAllCaps = false
+            maxLines = 1
+            minHeight = 0
+            minimumHeight = 0
+            stateListAnimator = null
+            text = "Legenda"
+            setOnClickListener { chooseSubtitle() }
+        }
+        bar.addView(button, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun chooseSubtitle() {
+        val p = player ?: return
+        val options = trackOptions(C.TRACK_TYPE_TEXT, "Legenda")
+        if (options.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Legenda")
+                .setMessage("Este vídeo não traz legenda separada. Se ela aparece na imagem, está gravada no próprio vídeo.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        val off = C.TRACK_TYPE_TEXT in p.trackSelectionParameters.disabledTrackTypes
+        val selected = options.indexOfFirst { it.selected }
+        val current = if (off || selected < 0) options.size else selected
+        AlertDialog.Builder(this)
+            .setTitle("Legenda")
+            .setSingleChoiceItems((options.map { it.label } + "Sem legenda").toTypedArray(), current) { dialog, which ->
+                val builder = p.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, which == options.size)
+                options.getOrNull(which)?.let {
+                    builder.setOverrideForType(androidx.media3.common.TrackSelectionOverride(it.group, it.track))
+                }
+                p.trackSelectionParameters = builder.build()
+                AppLog.i("PLAYER", "legenda ${options.getOrNull(which)?.label ?: "desligada"}")
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun openGearMenu() {
         val audios = audioOptions()
         if (audios.size < 2) {
@@ -519,15 +569,17 @@ class PlayerActivity : AppCompatActivity() {
 
     private data class AudioOption(val label: String, val group: androidx.media3.common.TrackGroup, val track: Int, val selected: Boolean)
 
-    private fun audioOptions(): List<AudioOption> {
+    private fun audioOptions(): List<AudioOption> = trackOptions(C.TRACK_TYPE_AUDIO, "Áudio")
+
+    private fun trackOptions(type: Int, fallback: String): List<AudioOption> {
         val tracks = player?.currentTracks ?: return emptyList()
         val list = mutableListOf<AudioOption>()
-        tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.forEach { group ->
+        tracks.groups.filter { it.type == type }.forEach { group ->
             for (i in 0 until group.length) {
                 if (!group.isTrackSupported(i)) continue
                 val format = group.getTrackFormat(i)
                 val language = format.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("pt", "BR")) }
-                val label = listOfNotNull(format.label, language).distinct().joinToString(" • ").ifBlank { "Áudio ${list.size + 1}" }
+                val label = listOfNotNull(format.label, language).distinct().joinToString(" • ").ifBlank { "$fallback ${list.size + 1}" }
                 list += AudioOption(label, group.mediaTrackGroup, i, group.isTrackSelected(i))
             }
         }

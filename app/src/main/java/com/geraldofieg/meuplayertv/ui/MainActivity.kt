@@ -34,6 +34,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ContentRepository
+import com.geraldofieg.meuplayertv.data.DownloadState
+import com.geraldofieg.meuplayertv.data.Downloads
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.data.FavoritesStore
 import com.geraldofieg.meuplayertv.data.ProgressStore
@@ -69,6 +71,31 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var adapter: ContentAdapter
     private lateinit var categoryAdapter: CategoryAdapter
+    /** Celular: lista do grupo "Baixados". */
+    private val downloadsAdapter by lazy {
+        DownloadsAdapter(
+            onPlay = ::playDownload,
+            onRemove = { state -> DownloadUi.askRemove(this, state.item.id) { render() } },
+        )
+    }
+    /** Sem conexão: só os baixados aparecem. */
+    private var offline = false
+    private var downloadCount = 0
+    private val downloadHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val downloadTick = object : Runnable {
+        override fun run() {
+            Downloads.refresh(this@MainActivity)
+            if (catalog != null && tab != Tab.LIVE) {
+                if (Downloads.all(this@MainActivity).size != downloadCount) {
+                    render()
+                } else if (showingDownloads) {
+                    showDownloadStates()
+                }
+            }
+            downloadHandler.postDelayed(this, 1_000)
+        }
+    }
+    private var showingDownloads = false
     private val selectedCategory = mutableMapOf<Tab, String>()
     private val repository = ContentRepository()
     private var searchQuery = ""
@@ -257,7 +284,7 @@ class MainActivity : AppCompatActivity() {
         AppLog.i("TELA", "recomeçando em Ao vivo → Favoritos")
         lastOpenedId = null
         LiveQueue.lastWatchedId = null
-        tab = Tab.LIVE
+        tab = if (offline) Tab.MOVIES else Tab.LIVE
         ParentalLock.lock()
         selectedCategory.clear()
         if (searchQuery.isNotEmpty()) {
@@ -327,7 +354,11 @@ class MainActivity : AppCompatActivity() {
         openedSetupWithoutProfile = false
         if (floatingView == null && LivePlayer.peek() != null) showPreview()
         syncNow()
-        if (profile != loadedProfile || catalog == null) {
+        if (Device.isPhone(this)) {
+            downloadHandler.removeCallbacks(downloadTick)
+            downloadHandler.post(downloadTick)
+        }
+        if (profile != loadedProfile || catalog == null || (offline && connected())) {
             load(profile)
         } else {
             render()
@@ -460,6 +491,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         updateHandler.removeCallbacks(updateTick)
+        downloadHandler.removeCallbacks(downloadTick)
         super.onPause()
     }
 
@@ -600,6 +632,7 @@ class MainActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadedProfile = profile
         catalog = null
+        offline = false
         LiveQueue.forget()
         searchIndex.clear()
         searchJob?.cancel()
@@ -629,12 +662,60 @@ class MainActivity : AppCompatActivity() {
                     AppLog.e("CATALOGO", "falha ao carregar: ${throwable.javaClass.simpleName}: ${throwable.message}")
                     findViewById<ProgressBar>(R.id.loading).visibility = View.GONE
                     findViewById<TextView>(R.id.statusText).text = ""
-                    findViewById<TextView>(R.id.errorText).apply {
-                        text = throwable.message ?: "Não foi possível carregar a fonte."
-                        visibility = View.VISIBLE
+                    if (Device.isPhone(this@MainActivity) && Downloads.all(this@MainActivity).any { it.done }) {
+                        showOffline()
+                    } else {
+                        findViewById<TextView>(R.id.errorText).apply {
+                            text = throwable.message ?: "Não foi possível carregar a fonte."
+                            visibility = View.VISIBLE
+                        }
                     }
                 }
         }
+    }
+
+    /** Sem internet (ou servidor fora): abre direto nos baixados. */
+    private fun showOffline() {
+        offline = true
+        catalog = ContentCatalog()
+        tab = Tab.MOVIES
+        selectedCategory[tab] = KEY_DOWNLOADS
+        render()
+        Toast.makeText(this, "Sem conexão com o servidor: mostrando os baixados.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun connected(): Boolean =
+        getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+
+    private fun showDownloadStates() {
+        downloadsAdapter.submit(Downloads.all(this).map { Downloads.state(this, it) })
+    }
+
+    private fun showDownloads() {
+        val list = findViewById<RecyclerView>(R.id.contentList)
+        if (!showingDownloads) {
+            list.layoutManager = LinearLayoutManager(this)
+            list.adapter = downloadsAdapter
+            showingDownloads = true
+        }
+        shownItems = emptyList()
+        showDownloadStates()
+        val used = Downloads.all(this).sumOf { it.bytes }
+        val label = if (tab == Tab.MOVIES) "Filmes" else "Séries"
+        findViewById<TextView>(R.id.errorText).visibility = View.GONE
+        findViewById<TextView>(R.id.statusText).text =
+            "$label • Baixados • toca sem internet • ${Downloads.size(used)} ocupados"
+    }
+
+    private fun playDownload(state: DownloadState) {
+        val url = Downloads.localUrl(this, state.item.id) ?: return
+        PlayerActivity.closeFloating()
+        startActivity(Intent(this, PlayerActivity::class.java).apply {
+            putExtra(PlayerActivity.EXTRA_URL, url)
+            putExtra(PlayerActivity.EXTRA_NAME, state.item.name)
+            putExtra(PlayerActivity.EXTRA_ID, state.item.id)
+            putExtra(PlayerActivity.EXTRA_PARENT_ID, state.item.parentId)
+        })
     }
 
     private fun isLocked(group: String) = lockOn && ParentalLock.isAdult(group)
@@ -680,9 +761,11 @@ class MainActivity : AppCompatActivity() {
         val all = everything.filterNot { isLocked(it.group) }
         val favoriteCount = all.count { favoriteIds.contains(it.id) }
         val continueCount = continueItems(all).size
+        downloadCount = if (Device.isPhone(this)) Downloads.all(this).size else 0
         val entries = buildList {
             if (continueCount > 0) add(CategoryEntry(KEY_CONTINUE, "▶ Continuar assistindo", continueCount))
             add(CategoryEntry(KEY_FAVORITES, "★ Favoritos", favoriteCount))
+            if (tab != Tab.LIVE && downloadCount > 0) add(CategoryEntry(KEY_DOWNLOADS, "⬇ Baixados", downloadCount))
             add(CategoryEntry(KEY_ALL, "Todos", all.size))
             val recentCount = if (tab == Tab.LIVE) 0 else Recent.pick(all).size
             if (recentCount > 0) add(CategoryEntry(KEY_RECENT, "Adicionados recentemente", recentCount))
@@ -696,7 +779,7 @@ class MainActivity : AppCompatActivity() {
             tab == Tab.LIVE && favoriteCount > 0 -> KEY_FAVORITES
             continueCount > 0 -> KEY_CONTINUE
             favoriteCount > 0 -> KEY_FAVORITES
-            else -> entries.getOrNull(2)?.key ?: KEY_ALL
+            else -> entries.firstOrNull { it.key == KEY_RECENT || it.key.startsWith(CATEGORY_PREFIX) }?.key ?: KEY_ALL
         }
         selectedCategory[tab] = key
         categoryAdapter.submit(entries, key)
@@ -714,6 +797,11 @@ class MainActivity : AppCompatActivity() {
         val protectedNow = isLockedKey(key) && !ParentalLock.unlocked
         val query = normalize(searchQuery)
         searchJob?.cancel()
+
+        if (query.isEmpty() && key == KEY_DOWNLOADS) {
+            showDownloads()
+            return
+        }
 
         if (query.isNotEmpty()) {
             // A busca roda em segundo plano para não travar a tela (são milhares de títulos).
@@ -771,6 +859,10 @@ class MainActivity : AppCompatActivity() {
             Tab.MOVIES -> "Filmes"
             Tab.SERIES -> "Séries"
         }
+        if (showingDownloads) {
+            showingDownloads = false
+            findViewById<RecyclerView>(R.id.contentList).adapter = adapter
+        }
         findViewById<TextView>(R.id.errorText).visibility = View.GONE
         findViewById<TextView>(R.id.statusText).text = "$label • $categoryLabel • ${items.size} itens"
         applyListStyle()
@@ -795,6 +887,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openItem(item: TvContent) {
+        // Canal ao vivo (ou filme de lista M3U) abre o vídeo direto: avisa se há download em andamento.
+        if (item.seriesId == null && item.kind != com.geraldofieg.meuplayertv.model.ContentKind.MOVIE) {
+            DownloadUi.confirmStream(this) { openNow(item) }
+        } else {
+            openNow(item)
+        }
+    }
+
+    private fun openNow(item: TvContent) {
         AppLog.i("ABRIR", "${item.kind} remoto=${item.remoteId ?: item.seriesId}; ${AppLog.memory()}")
         lastOpenedId = item.id
         lastOpenedIsLive = item.kind == com.geraldofieg.meuplayertv.model.ContentKind.LIVE
@@ -891,6 +992,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_FAVORITES = "favoritos"
         private const val KEY_ALL = "todos"
         private const val KEY_RECENT = "recentes"
+        private const val KEY_DOWNLOADS = "baixados"
         private const val CATEGORY_PREFIX = "cat:"
         private const val POSTER_COLUMNS = 5
         private val ACCENTS = Regex("\\p{M}+")

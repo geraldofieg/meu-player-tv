@@ -12,6 +12,7 @@ import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -76,7 +77,8 @@ object LivePlayer {
             .setUserAgent(XtreamClient.XTREAM_USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
         return ExoPlayer.Builder(context.applicationContext)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            // DefaultDataSource: internet pelo httpFactory e também os arquivos baixados no celular.
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context.applicationContext, httpFactory)))
             .build()
     }
 
