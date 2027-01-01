@@ -1,4 +1,8 @@
 ## Nova versão
+- Nas séries, os episódios agora são separados por temporada, com um botão para cada uma. A tela abre na temporada do último episódio que você viu.
+- Na tela da série, a capa fica menor, ao lado do título, e sobra mais espaço para a sinopse.
+
+## Versão 0.1.144 • 29/12/2026
 - Em "Continuar assistindo", segure OK (no celular, segure o dedo) para tirar o item da lista.
 
 ## Versão 0.1.142 • 29/12/2026

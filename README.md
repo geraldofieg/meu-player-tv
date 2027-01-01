@@ -8,6 +8,8 @@ Aplicativo pessoal para **Fire TV / Fire Stick, celular Android e TV Samsung (Ti
 
 **Regra: toda mudança atualiza este README** (e o `tizen/README.md`, se tocar a versão Samsung), na mesma entrega. O Geraldo não é programador: responder em português do Brasil, sem jargão, e avisar sobre custo e sobre o que muda no uso.
 
+**Situação em 01/01/2027:** séries separadas por temporada (Tizen 1.9.0 e APK), ainda não conferido nos aparelhos. A tabela abaixo é o estado anterior, de 29/12/2026.
+
 **Situação em 29/12/2026:**
 
 | Onde | Versão | Estado |
@@ -123,7 +125,7 @@ Controles do trailer: OK pausa e continua, ◀ ▶ voltam e avançam 10 segundos
 
 ### Série
 
-A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à direita. Segure OK em um episódio para favoritar.
+A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à direita. Com mais de uma temporada, há um botão para cada uma acima da lista, que mostra só os episódios da escolhida (nas TVs, ▲ no primeiro episódio leva aos botões). A tela abre no último episódio aberto no aparelho ou com ponto de parada vindo de outro (`ui/Seasons.kt`). Segure OK em um episódio para favoritar.
 
 ### Continuar de onde parou
 

@@ -1,6 +1,6 @@
 /* Telas e controle remoto. */
-var VERSION = '1.8.2';
-var NEWS = 'Versão 1.8.2 (Samsung)\n- Em "Continuar assistindo", segure OK para tirar o item da lista.\n\nVersão 1.8.1 (Samsung)\n- Corrigido: o campo de busca às vezes cobria a data e a engrenagem.\n- A proporção agora pula as opções que não mudam nada no vídeo aberto.\n\nVersão 1.8.0 (Samsung)\n- Em filmes e séries há um botão de proporção na faixa: cada OK passa para a próxima.\n- A faixa de baixo ficou mais baixa e mais transparente.\n- A janela de Tela e legenda abre no canto, sem escurecer o vídeo.\n- Proporção Automática: o app lê o tamanho do vídeo e coloca as tarjas sozinho.\n- A proporção que você escolher num filme ou série fica guardada só para ele.\n- Ajuste na proporção 21:9.\n\nVersão 1.7.0 (Samsung)\n- Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.\n\nVersão 1.6.0 (Samsung)\n- Canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.\n\nVersão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
+var VERSION = '1.9.0';
+var NEWS = 'Versão 1.9.0 (Samsung)\n- Nas séries, os episódios agora são separados por temporada, com um botão para cada uma. A tela abre na temporada do último episódio que você viu.\n\nVersão 1.8.2 (Samsung)\n- Em "Continuar assistindo", segure OK para tirar o item da lista.\n\nVersão 1.8.1 (Samsung)\n- Corrigido: o campo de busca às vezes cobria a data e a engrenagem.\n- A proporção agora pula as opções que não mudam nada no vídeo aberto.\n\nVersão 1.8.0 (Samsung)\n- Em filmes e séries há um botão de proporção na faixa: cada OK passa para a próxima.\n- A faixa de baixo ficou mais baixa e mais transparente.\n- A janela de Tela e legenda abre no canto, sem escurecer o vídeo.\n- Proporção Automática: o app lê o tamanho do vídeo e coloca as tarjas sozinho.\n- A proporção que você escolher num filme ou série fica guardada só para ele.\n- Ajuste na proporção 21:9.\n\nVersão 1.7.0 (Samsung)\n- Em Filmes e Séries há um grupo novo, "Adicionados recentemente", com os 100 títulos mais novos do servidor.\n\nVersão 1.6.0 (Samsung)\n- Canal ao vivo: ao apertar OK, o primeiro botão volta para o último canal que você viu (OK, OK). Vale canal assistido por 10 segundos ou mais.\n\nVersão 1.5.0 (Samsung)\n- Canal ao vivo: ao apertar OK, a faixa de baixo mostra o programa que está passando, quanto falta e o próximo.\n- Na tela inicial: dia, data e hora, com a busca ao lado (ela cresce quando você clica).\n- Engrenagem: no fim do menu aparece quando vence a assinatura (em amarelo quando faltar 7 dias ou menos).\n\nVersão 1.4.0 (Samsung)\n- Os grupos de Adultos agora pedem uma senha de 4 números, criada por você na primeira vez. Os canais deles também somem de Todos, Favoritos, busca e Continuar assistindo. Para trocar: ⚙ → Senha dos canais adultos.\n\nVersão 1.3.1 (Samsung)\n- Corrigido: a ficha do filme ou da série ficava na frente do vídeo depois de apertar Assistir.\n\nVersão 1.3.0 (Samsung)\n- Depois de atualizar, a TV mostra sozinha tudo o que mudou desde a versão que você tinha.\n\nVersão 1.2.0 (Samsung)\n- O app agora se atualiza sozinho ao abrir. Também há ⚙ → Procurar atualização.\n\nVersão 1.1.0 (Samsung)\n- Favoritos e "continuar assistindo" sincronizados com o Fire TV: ⚙ → Sincronizar, com o mesmo código da casa.\n\nVersão 1.0.0 (Samsung)\n- Primeira versão para TV Samsung: canais, filmes, séries, favoritos, busca, guia, continuar assistindo, ajustes de tela e legenda.\n- Ainda sem trailer.';
 var GERALDO = ['GLOBO TV ANHANGUERA PALMAS HD+', 'SBT SP HD+', 'BAND SP HD+', 'TV CULTURA HD+', 'TV DIARIO FORTALEZA HD+', 'SPORTV HD+', 'SPORTV 2 HD+', 'SPORTV 3 HD+', 'FISH TV HD+', 'ESPN HD+', 'ESPN 2 HD+', 'ESPN 3 HD+', 'ESPN 4 HD+', 'ESPN 5 HD+', 'ESPN 6 HD+', 'ANIMAL PLANET HD+', 'HISTORY CHANNEL HD+', 'H2 HD+', 'ARTE 1 HD+', 'CURTA! HD+', 'FOOD NETWORK HD+', 'GNT HD+', 'MODO VIAGEM HD+', 'MULTISHOW HD+', 'GLOBO NEWS HD+'];
 var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, RW: 412, FF: 417, CHUP: 427, CHDOWN: 428, INFO: 457, IME_DONE: 65376, IME_CANCEL: 65385 };
 var $ = function (id) { return document.getElementById(id); };
@@ -411,7 +411,7 @@ function openPage(item) {
   var el = $('page'); el.className = series ? 'series' : ''; el.style.display = 'block'; $('app').style.display = 'none';
   el.innerHTML = (item.logo ? '<img class="cover" src="' + esc(item.logo) + '">' : '') +
     '<div class="info"><h1>' + esc(item.name) + '</h1><div class="meta">' + esc(item.group) + '</div><div class="plot">Carregando…</div><div class="credits"></div><div id="pbtns"></div></div>' +
-    (series ? '<div id="episodes" class="list"></div>' : '');
+    (series ? '<div id="seasons"></div><div id="episodes" class="list"></div>' : '');
   eps = series ? new VList($('episodes')) : null;
   paintPage();
   function fill(d, noPlot) {
@@ -428,16 +428,43 @@ function openPage(item) {
       fill(Xtream.details(v.info), 'O servidor não enviou sinopse para esta série.');
       var list = Xtream.episodes(S.profile, v);
       if (!list.length) toast('O servidor não forneceu episódios para esta série.');
-      eps.set(list, { h: 100, draw: function (x) {
-        var img = x.logo ? '<img src="' + esc(x.logo) + '" onerror="this.style.display=\'none\'">' : '';
-        return { cls: 'ch', html: img + '<div class="t">' + (Fav.has(x.id) ? '★ ' : '') + esc(x.name) + '</div><div class="e">' + esc(x.group) + '</div>' };
-      } });
-      if (list.length) { page.zone = 'eps'; paintPage(); }
+      if (list.length) { setSeasons(page, list); page.zone = 'eps'; paintPage(); }
     }, function (m) { if (S.page === page) el.querySelector('.plot').textContent = m; });
   } else if (S.profile.type === 'xtream') {
     Xtream.json(S.profile, 'get_vod_info', '&vod_id=' + item.rid, function (v) { fill(Xtream.details(v && v.info), 'O servidor não enviou sinopse para este título.'); },
       function () { fill({}, 'Não consegui buscar a ficha.'); });
   } else fill({}, '');
+}
+/* Um botão por temporada; a lista mostra só os episódios da escolhida. */
+function setSeasons(page, list) {
+  page.all = list; page.seasons = []; page.s = 0;
+  list.forEach(function (x) { if (page.seasons.indexOf(x.season) < 0) page.seasons.push(x.season); });
+  /* Abre no episódio mexido por último: aberto nesta TV ou com ponto de parada vindo de outro aparelho. */
+  var saved = Progress.all(), last = Store.get('lastep', {})[page.item.id], start = list[0], best = 0;
+  list.forEach(function (x) {
+    var at = Math.max(saved[x.id] ? saved[x.id].at : 0, last && last.id === x.id ? last.at : 0);
+    if (at > best) { best = at; start = x; }
+  });
+  $('episodes').className = 'list' + (page.seasons.length > 1 ? ' seasoned' : '');
+  showSeason(page.seasons.indexOf(start.season), start);
+}
+function showSeason(n, start) {
+  var page = S.page, season = page.seasons[n];
+  var list = page.all.filter(function (x) { return x.season === season; });
+  page.s = n;
+  eps.set(list, { h: 100, i: start ? list.indexOf(start) : 0, draw: function (x) {
+    var img = x.logo ? '<img src="' + esc(x.logo) + '" onerror="this.style.display=\'none\'">' : '';
+    return { cls: 'ch', html: img + '<div class="t">' + (Fav.has(x.id) ? '★ ' : '') + esc(x.name) + '</div><div class="e">' + esc(x.group) + '</div>' };
+  } });
+}
+function paintSeasons() {
+  var p = S.page, box = $('seasons');
+  if (!box || !p.seasons || p.seasons.length < 2) return;
+  var first = Math.max(0, Math.min(p.s - 2, p.seasons.length - 5));
+  box.innerHTML = (first > 0 ? '<span>‹</span>' : '') + p.seasons.slice(first, first + 5).map(function (number, k) {
+    var n = first + k;
+    return '<div class="btn' + (n === p.s ? ' on' + (p.zone === 'seasons' ? ' focus' : '') : '') + '">' + (number ? 'Temp. ' + number : 'Especiais') + '</div>';
+  }).join('') + (first + 5 < p.seasons.length ? '<span>›</span>' : '');
 }
 function pageButtons() {
   var fav = Fav.has(S.page.item.id), list = [];
@@ -449,14 +476,20 @@ function paintPage() {
   var p = S.page;
   $('pbtns').innerHTML = pageButtons().map(function (b, n) { return '<div class="btn' + (p.zone === 'buttons' && n === p.i ? ' focus' : '') + '">' + esc(b[1]) + '</div>'; }).join('');
   if (eps && eps.draw) { eps.active = p.zone === 'eps'; eps.render(); }
+  paintSeasons();
 }
 function closePage() { S.page = null; eps = null; $('page').style.display = 'none'; $('app').style.display = ''; layoutTop(); render(true); }
 function pageKey(k) {
   var p = S.page, b = pageButtons();
   if (k === KEY.BACK) return closePage();
-  if (p.zone === 'eps') {
+  if (p.zone === 'seasons') {
+    if (k === KEY.LEFT) { if (p.s > 0) showSeason(p.s - 1); else p.zone = 'buttons'; }
+    else if (k === KEY.RIGHT && p.s < p.seasons.length - 1) showSeason(p.s + 1);
+    else if (k === KEY.DOWN) p.zone = 'eps';
+  } else if (p.zone === 'eps') {
     if (k === KEY.LEFT) p.zone = 'buttons';
     else if (k === KEY.UP && eps.i > 0) eps.i--;
+    else if (k === KEY.UP && p.seasons.length > 1) p.zone = 'seasons';
     else if (k === KEY.DOWN && eps.i < eps.items.length - 1) eps.i++;
   } else {
     if (k === KEY.LEFT && p.i > 0) p.i--;
@@ -608,7 +641,13 @@ function longOk() {
 }
 function shortOk() {
   if (!S.page) return activate();
-  if (S.page.zone === 'eps') return play(eps.current(), S.page.item.id);
+  if (S.page.zone === 'seasons') { S.page.zone = 'eps'; return paintPage(); }
+  if (S.page.zone === 'eps') {
+    var last = Store.get('lastep', {});
+    last[S.page.item.id] = { id: eps.current().id, at: Date.now() };
+    Store.set('lastep', last);
+    return play(eps.current(), S.page.item.id);
+  }
   var a = pageButtons()[S.page.i][0];
   if (a === 'play') play(S.page.item); else { Fav.toggle(S.page.item.id); paintPage(); syncNow(); }
 }
