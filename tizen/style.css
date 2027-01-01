@@ -43,6 +43,11 @@ body.playing #app,body.playing #page{display:none!important}
 #page.series .plot{font-size:24px;line-height:32px;max-height:290px}
 #page.series .credits{display:none}
 #episodes{left:780px;top:60px;width:1080px;height:960px}
+#episodes.seasoned{top:150px;height:870px}
+#seasons{position:absolute;left:780px;top:60px;width:1080px;height:72px;white-space:nowrap;overflow:hidden}
+#seasons .btn{padding:0 24px}
+#seasons .btn.on{background:#2D3A55;border-color:#25A7E8}
+#seasons span{display:inline-block;line-height:72px;margin-right:12px;color:#B7C2D0}
 #modal{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.7);display:none;z-index:8}
 #modal .box{position:absolute;left:460px;width:1000px;background:#10131A;border:3px solid #2D3A55;border-radius:16px;padding:36px;max-height:1000px;overflow:hidden}
 #modal h2{font-size:34px;margin-bottom:24px}

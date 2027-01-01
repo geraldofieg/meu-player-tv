@@ -6,7 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.Button
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +21,7 @@ import com.geraldofieg.meuplayertv.R
 import com.geraldofieg.meuplayertv.data.ContentRepository
 import com.geraldofieg.meuplayertv.data.Downloads
 import com.geraldofieg.meuplayertv.data.FavoritesStore
+import com.geraldofieg.meuplayertv.data.ProgressStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
 import com.geraldofieg.meuplayertv.model.MediaDetails
 import com.geraldofieg.meuplayertv.model.TvContent
@@ -28,6 +31,8 @@ class SeriesActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var episodes: ContentAdapter? = null
     private var shown = ""
+    private var season = ""
+    private var seasonButtons: Map<String, Button> = emptyMap()
     private val tick = object : Runnable {
         override fun run() {
             Downloads.refresh(this@SeriesActivity)
@@ -125,19 +130,72 @@ class SeriesActivity : AppCompatActivity() {
             itemAnimator = null
         }
 
+        // De fora, o controle só alcança a temporada escolhida; dentro da faixa, anda por todas.
+        val seasonList = findViewById<LinearLayout>(R.id.seasonList)
+        seasonList.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
+            val inside = focused != null && focused.parent === seasonList
+            seasonButtons.forEach { (number, button) -> button.isFocusable = inside || number == season }
+        }
+
         lifecycleScope.launch {
             runCatching { ContentRepository().loadSeriesDetails(profile, seriesId) }
                 .onSuccess { result ->
                     findViewById<ProgressBar>(R.id.seriesProgress).visibility = View.GONE
                     showDetails(result.details, cover)
                     if (result.episodes.isEmpty()) showError("O servidor não forneceu episódios para esta série.")
-                    adapter.submit(result.episodes, favorites.ids())
-                    findViewById<RecyclerView>(R.id.episodeList).post {
-                        findViewById<RecyclerView>(R.id.episodeList).getChildAt(0)?.requestFocus()
-                    }
+                    showSeasons(result.episodes, adapter, favorites)
                 }
                 .onFailure { showError(it.message ?: "Falha ao carregar os episódios.") }
         }
+    }
+
+    /** Um botão por temporada; a lista mostra só os episódios da escolhida. */
+    private fun showSeasons(all: List<TvContent>, adapter: ContentAdapter, favorites: FavoritesStore) {
+        val bySeason = all.groupBy { Seasons.of(it) }
+        val touched = ProgressStore(this).all().mapValues { it.value.updatedAt }.toMutableMap()
+        lastOpened()?.let { (id, at) -> touched[id] = maxOf(at, touched[id] ?: 0L) }
+        val start = Seasons.start(all, touched) ?: return
+        val list = findViewById<RecyclerView>(R.id.episodeList)
+        val bar = findViewById<HorizontalScrollView>(R.id.seasonBar)
+        val container = findViewById<LinearLayout>(R.id.seasonList)
+
+        fun focusEpisode(position: Int) {
+            list.scrollToPosition(position)
+            list.post { list.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus() }
+        }
+        fun select(number: String) {
+            if (number == season) return
+            season = number
+            seasonButtons.forEach { (other, button) -> button.isSelected = other == number }
+            adapter.submit(bySeason.getValue(number), favorites.ids())
+            list.scrollToPosition(0)
+        }
+
+        container.removeAllViews()
+        seasonButtons = bySeason.keys.associateWith { number ->
+            Button(this).apply {
+                text = Seasons.label(number)
+                isFocusable = true
+                setOnFocusChangeListener { _, hasFocus -> if (hasFocus) select(number) }
+                setOnClickListener {
+                    select(number)
+                    if (!isInTouchMode) focusEpisode(0)
+                }
+                container.addView(this, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * resources.displayMetrics.density).toInt() })
+            }
+        }
+        bar.visibility = if (bySeason.size > 1) View.VISIBLE else View.GONE
+        select(Seasons.of(start))
+        seasonButtons.forEach { (number, button) -> button.isFocusable = number == season }
+        bar.post { seasonButtons[season]?.let { bar.scrollTo(it.left, 0) } }
+        focusEpisode(bySeason.getValue(season).indexOf(start))
+    }
+
+    /** Último episódio desta série aberto neste aparelho e quando. */
+    private fun lastOpened(): Pair<String, Long>? {
+        val saved = getSharedPreferences("series_last", MODE_PRIVATE)
+            .getString(intent.getStringExtra(EXTRA_ID), null) ?: return null
+        return saved.substringAfter('|') to (saved.substringBefore('|').toLongOrNull() ?: return null)
     }
 
     private fun showDetails(details: MediaDetails, originalCover: String?) {
@@ -167,6 +225,9 @@ class SeriesActivity : AppCompatActivity() {
     }
 
     private fun open(item: TvContent, url: String?) {
+        getSharedPreferences("series_last", MODE_PRIVATE).edit()
+            .putString(intent.getStringExtra(EXTRA_ID), "${System.currentTimeMillis()}|${item.id}")
+            .apply()
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_URL, url)
             putExtra(PlayerActivity.EXTRA_NAME, item.name)
