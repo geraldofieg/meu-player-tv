@@ -42,6 +42,10 @@ Vale nas duas TVs (Fire TV e Samsung); o celular não tem bloqueio. A senha fica
 
 Botões de temporada acima dos episódios, como no APK. A coluna da esquerda não mudou na Samsung (a sinopse já tinha espaço). Testado em navegador com servidor simulado; falta conferir na TV.
 
+## Assistidos (1.10.0)
+
+Como no APK. Testado em navegador com servidor simulado; falta conferir na TV.
+
 ## Diferença em relação ao APK
 
 - As setas de canal tocáveis na tela, a lista compacta de canais, a telinha na lista e a janela flutuante são só do celular Android; não existem na TV Samsung (nem no Fire Stick).

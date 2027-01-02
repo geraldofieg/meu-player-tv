@@ -51,7 +51,7 @@ var Progress = {
   resumable: function (p) { return !!p && p.pos >= 15000 && !Progress.finished(p.pos, p.dur); },
   get: function (id) { return Progress.all()[id]; },
   save: function (id, pos, dur, parent) {
-    if (Progress.finished(pos, dur)) return Progress.clear(id);
+    if (Progress.finished(pos, dur)) { Seen.finished(id); return Progress.clear(id); }
     if (pos < 15000) return;
     var a = Progress.all(), r = Store.get('removed', {});
     a[id] = { pos: pos, dur: dur, at: Date.now(), parent: parent || '' }; delete r[id];
@@ -93,6 +93,22 @@ var Progress = {
   }
 };
 
+/* Episódios já assistidos: {id: [marcado, quando]}; entre aparelhos vale a mudança mais nova. */
+var Seen = {
+  state: function () { return Store.get('watched', {}); },
+  has: function (id) { var v = Seen.state()[id]; return !!v && !!v[0]; },
+  set: function (ids, on, at) { var s = Seen.state(); ids.forEach(function (id) { s[id] = [on ? 1 : 0, at || Date.now()]; }); Store.set('watched', s); },
+  finished: function (id) { if (String(id).indexOf('xtream:episode:') === 0) Seen.set([id], true); },
+  /* marca inicial, com data "antiga": não passa por cima de escolha já feita */
+  seed: function (ids) { var s = Seen.state(), fresh = ids.filter(function (id) { return !s[id]; }); if (fresh.length) Seen.set(fresh, true, 1); return fresh.length > 0; },
+  applyRemote: function (remote) {
+    var s = Seen.state(), changed = false;
+    Object.keys(remote).forEach(function (id) { if (!s[id] || remote[id][1] > s[id][1]) { s[id] = remote[id]; changed = true; } });
+    Store.set('watched', s);
+    return changed;
+  }
+};
+
 /* Favoritos e "continuar assistindo" iguais em todos os aparelhos. Usuário e senha do IPTV não são enviados. */
 var Sync = {
   /* Realtime Database do projeto "meu-player". As regras só abrem casas/<código>; o código nunca fica no repositório. */
@@ -129,11 +145,13 @@ var Sync = {
     }
     /* 1) busca e aplica o que for mais novo; 2) manda só o que o aparelho tem de mais novo. */
     call('GET', null, function (v) {
-      var fav = v.fav || {}, prog = v.prog || {};
-      var a = Fav.applyRemote(fav), b = Progress.applyRemote(prog), changed = a || b;
+      var fav = v.fav || {}, prog = v.prog || {}, seen = v.seen || {};
+      var a = Fav.applyRemote(fav), b = Progress.applyRemote(prog), c = Seen.applyRemote(seen), changed = a || b || c;
       var out = {}, n = 0, f = Fav.state(), p = Progress.state();
       Object.keys(f).forEach(function (id) { if (!fav[id] || f[id][1] > fav[id][1]) { out['fav/' + id] = f[id]; n++; } });
       Object.keys(p).forEach(function (id) { if (!prog[id] || p[id][2] > prog[id][2]) { out['prog/' + id] = p[id]; n++; } });
+      var w = Seen.state();
+      Object.keys(w).forEach(function (id) { if (!seen[id] || w[id][1] > seen[id][1]) { out['seen/' + id] = w[id]; n++; } });
       if (!n) return end(changed);
       call('PATCH', JSON.stringify(out), function () { end(changed); }, function (m) { end(changed, m); });
     }, function (m) { end(false, m); });

@@ -33,6 +33,7 @@ import androidx.media3.common.ForwardingPlayer
 import com.geraldofieg.meuplayertv.data.Progress
 import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ProgressStore
+import com.geraldofieg.meuplayertv.data.WatchedStore
 import com.geraldofieg.meuplayertv.debug.AppLog
 import com.geraldofieg.meuplayertv.settings.AspectOption
 import com.geraldofieg.meuplayertv.settings.SUBTITLE_SIZES
@@ -80,7 +81,10 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onPlaybackStateChanged(state: Int) {
             if (state == Player.STATE_ENDED) {
-                itemId?.let { progress.clear(it) }
+                itemId?.let {
+                    progress.clear(it)
+                    WatchedStore(this@PlayerActivity).finished(it)
+                }
                 resumeAt = 0L
             }
         }
@@ -260,7 +264,10 @@ class PlayerActivity : AppCompatActivity() {
         val position = current.currentPosition
         val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
         when {
-            ProgressStore.isFinished(position, duration) -> progress.clear(id)
+            ProgressStore.isFinished(position, duration) -> {
+                progress.clear(id)
+                WatchedStore(this).finished(id)
+            }
             position >= ProgressStore.MIN_POSITION_MS -> progress.save(id, position, duration, parentId)
         }
     }

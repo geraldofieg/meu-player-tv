@@ -53,15 +53,19 @@ object CloudSync {
     private fun exchange(context: Context, code: String): SyncResult {
         val favorites = FavoritesStore(context)
         val progress = ProgressStore(context)
+        val watched = WatchedStore(context)
         val url = BASE.toHttpUrl().newBuilder().addPathSegment("casas").addPathSegment("$code.json").build()
 
         // 1) Busca o que está na nuvem e aplica o que for mais novo que o do aparelho.
         val json = call(Request.Builder().url(url).build()).let { if (it == "null") JSONObject() else JSONObject(it) }
         val remoteFavorites = decodeFavorites(json.optJSONObject("fav"))
         val remoteProgress = decodeProgress(json.optJSONObject("prog"))
+        val remoteWatched = decodeFavorites(json.optJSONObject("seen"))
         val hadFavorites = favorites.ids().isNotEmpty()
         val favoritesChanged = favorites.applyRemote(remoteFavorites)
         val progressChanged = progress.applyRemote(remoteProgress)
+
+        val watchedChanged = watched.applyRemote(remoteWatched)
 
         // 2) Manda só o que o aparelho tem de mais novo, item por item, sem apagar o resto.
         val body = JSONObject()
@@ -69,11 +73,13 @@ object CloudSync {
         val newProgress = encodeProgress(newer(progress.state(), remoteProgress) { it.updatedAt })
         newFavorites.keys().forEach { body.put("fav/$it", newFavorites.get(it)) }
         newProgress.keys().forEach { body.put("prog/$it", newProgress.get(it)) }
+        val newWatched = encodeFavorites(newer(watched.state(), remoteWatched) { it.second })
+        newWatched.keys().forEach { body.put("seen/$it", newWatched.get(it)) }
         if (body.length() > 0) {
             call(Request.Builder().url(url).patch(body.toString().toRequestBody("application/json".toMediaType())).build())
         }
         AppLog.i("SYNC", "sincronizado; ${favorites.ids().size} favoritos")
-        return SyncResult(favoritesChanged || progressChanged, !hadFavorites && favorites.ids().isNotEmpty())
+        return SyncResult(favoritesChanged || progressChanged || watchedChanged, !hadFavorites && favorites.ids().isNotEmpty())
     }
 
     private fun call(request: Request): String = client.newCall(request).execute().use { response ->

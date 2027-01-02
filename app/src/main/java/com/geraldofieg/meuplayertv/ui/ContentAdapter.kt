@@ -31,6 +31,9 @@ interface EpisodeDownloads {
     fun onClick(item: TvContent)
 }
 
+/** Quanto de um episódio já foi visto (0 a 100) e o texto que acompanha. */
+data class Watch(val percent: Int, val label: String)
+
 class ContentAdapter(
     private val onClick: (TvContent) -> Unit,
     private val onLongClick: (TvContent) -> Unit,
@@ -42,6 +45,9 @@ class ContentAdapter(
 
     /** Botão de download nos episódios (celular): texto da situação e texto do botão. */
     var downloads: EpisodeDownloads? = null
+
+    /** Marca de assistido nos episódios; null = nada a mostrar. */
+    var watch: ((TvContent) -> Watch?)? = null
 
     /** Mostra a estrela nos itens favoritos. Fica desligada dentro da própria lista de Favoritos. */
     var showFavoriteMark: Boolean = true
@@ -132,14 +138,16 @@ class ContentAdapter(
         val current = epg?.firstOrNull { it.startMillis <= now && now < it.endMillis }
         val next = epg?.firstOrNull { it.startMillis >= (current?.endMillis ?: now) }
 
+        val seen = watch?.invoke(item)
         if (current != null) {
             holder.group.text = "Agora: ${current.title}  •  ${hour(current.startMillis)}–${hour(current.endMillis)}"
             val total = (current.endMillis - current.startMillis).coerceAtLeast(1)
             holder.progress.progress = (((now - current.startMillis) * 100) / total).toInt().coerceIn(0, 100)
             holder.progress.visibility = View.VISIBLE
         } else {
-            holder.group.text = item.group
-            holder.progress.visibility = View.GONE
+            holder.group.text = if (seen == null) item.group else "${item.group}  •  ${seen.label}"
+            holder.progress.progress = seen?.percent ?: 0
+            holder.progress.visibility = if (seen == null) View.GONE else View.VISIBLE
         }
 
         val actions = downloads
