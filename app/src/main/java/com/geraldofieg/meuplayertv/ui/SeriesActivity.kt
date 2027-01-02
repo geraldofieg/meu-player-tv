@@ -18,11 +18,14 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.geraldofieg.meuplayertv.R
+import com.geraldofieg.meuplayertv.data.CloudSync
 import com.geraldofieg.meuplayertv.data.ContentRepository
 import com.geraldofieg.meuplayertv.data.Downloads
 import com.geraldofieg.meuplayertv.data.FavoritesStore
+import com.geraldofieg.meuplayertv.data.Progress
 import com.geraldofieg.meuplayertv.data.ProgressStore
 import com.geraldofieg.meuplayertv.data.SecureProfileStore
+import com.geraldofieg.meuplayertv.data.WatchedStore
 import com.geraldofieg.meuplayertv.model.MediaDetails
 import com.geraldofieg.meuplayertv.model.TvContent
 import kotlinx.coroutines.launch
@@ -33,6 +36,9 @@ class SeriesActivity : AppCompatActivity() {
     private var shown = ""
     private var season = ""
     private var seasonButtons: Map<String, Button> = emptyMap()
+    private var bySeason: Map<String, List<TvContent>> = emptyMap()
+    private var watched: Set<String> = emptySet()
+    private var progress: Map<String, Progress> = emptyMap()
     private val tick = object : Runnable {
         override fun run() {
             Downloads.refresh(this@SeriesActivity)
@@ -44,6 +50,47 @@ class SeriesActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (Device.isPhone(this)) handler.post(tick)
+    }
+
+    /** Na volta do vídeo, atualiza as marcas de assistido. */
+    override fun onResume() {
+        super.onResume()
+        refreshMarks()
+    }
+
+    private fun refreshMarks() {
+        watched = WatchedStore(this).ids()
+        progress = ProgressStore(this).all()
+        seasonButtons.forEach { (number, button) ->
+            val mark = SeasonMark(Seasons.share(bySeason[number].orEmpty(), watched), resources.displayMetrics.density)
+            button.setCompoundDrawablesWithIntrinsicBounds(null, null, null, mark)
+        }
+        episodes?.notifyDataSetChanged()
+    }
+
+    private fun watchOf(item: TvContent): Watch? {
+        val saved = progress[item.id]
+        return when {
+            saved != null && ProgressStore.shouldResume(saved) && saved.durationMs > 0 -> {
+                val minutes = ((saved.durationMs - saved.positionMs + 59_999) / 60_000).coerceAtLeast(1)
+                Watch((saved.positionMs * 100 / saved.durationMs).toInt(), "Faltam $minutes min")
+            }
+            item.id in watched -> Watch(100, "✓ Assistido")
+            else -> null
+        }
+    }
+
+    /** Segurar OK no botão da temporada: marca toda como assistida ou desmarca. */
+    private fun toggleSeason(number: String) {
+        val ids = bySeason[number].orEmpty().map { it.id }
+        val mark = !watched.containsAll(ids)
+        WatchedStore(this).set(ids, mark)
+        val store = ProgressStore(this)
+        if (mark) ids.forEach(store::clear)
+        refreshMarks()
+        CloudSync.sync(this)
+        val name = if (number == "0") "Especiais" else "Temporada $number"
+        Toast.makeText(this, if (mark) "$name: marcada como assistida" else "$name: marca removida", Toast.LENGTH_SHORT).show()
     }
 
     override fun onStop() {
@@ -123,6 +170,7 @@ class SeriesActivity : AppCompatActivity() {
             },
         )
         if (Device.isPhone(this)) adapter.downloads = episodeDownloads(title)
+        adapter.watch = ::watchOf
         episodes = adapter
         findViewById<RecyclerView>(R.id.episodeList).apply {
             layoutManager = LinearLayoutManager(this@SeriesActivity)
@@ -151,10 +199,22 @@ class SeriesActivity : AppCompatActivity() {
 
     /** Um botão por temporada; a lista mostra só os episódios da escolhida. */
     private fun showSeasons(all: List<TvContent>, adapter: ContentAdapter, favorites: FavoritesStore) {
-        val bySeason = all.groupBy { Seasons.of(it) }
+        bySeason = all.groupBy { Seasons.of(it) }
+        // Marcas iniciais, só em aparelho com o código da casa.
+        if (CloudSync.code(this).isNotEmpty()) {
+            val initial = Seasons.initialWatched(intent.getStringExtra(EXTRA_NAME).orEmpty(), all)
+            if (WatchedStore(this).seed(initial)) {
+                // Uma vez: o primeiro episódio da temporada 6 deixa de aparecer como começado.
+                all.filter { it.id in initial && it.group == "Temporada 6 • Episódio 1" }
+                    .forEach { ProgressStore(this).clear(it.id) }
+                CloudSync.sync(this)
+            }
+        }
+        watched = WatchedStore(this).ids()
+        progress = ProgressStore(this).all()
         val touched = ProgressStore(this).all().mapValues { it.value.updatedAt }.toMutableMap()
         lastOpened()?.let { (id, at) -> touched[id] = maxOf(at, touched[id] ?: 0L) }
-        val start = Seasons.start(all, touched) ?: return
+        val start = Seasons.start(all, touched, watched) ?: return
         val list = findViewById<RecyclerView>(R.id.episodeList)
         val bar = findViewById<HorizontalScrollView>(R.id.seasonBar)
         val container = findViewById<LinearLayout>(R.id.seasonList)
@@ -176,15 +236,25 @@ class SeriesActivity : AppCompatActivity() {
             Button(this).apply {
                 text = Seasons.label(number)
                 isFocusable = true
+                textSize = 13f
+                val side = (10 * resources.displayMetrics.density).toInt()
+                setPadding(side, paddingTop, side, paddingBottom)
+                compoundDrawablePadding = (3 * resources.displayMetrics.density).toInt()
+                setOnLongClickListener {
+                    select(number)
+                    toggleSeason(number)
+                    true
+                }
                 setOnFocusChangeListener { _, hasFocus -> if (hasFocus) select(number) }
                 setOnClickListener {
                     select(number)
                     if (!isInTouchMode) focusEpisode(0)
                 }
-                container.addView(this, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * resources.displayMetrics.density).toInt() })
+                container.addView(this, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (6 * resources.displayMetrics.density).toInt() })
             }
         }
         bar.visibility = if (bySeason.size > 1) View.VISIBLE else View.GONE
+        refreshMarks()
         select(Seasons.of(start))
         seasonButtons.forEach { (number, button) -> button.isFocusable = number == season }
         bar.post { seasonButtons[season]?.let { bar.scrollTo(it.left, 0) } }

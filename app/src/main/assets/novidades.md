@@ -1,4 +1,8 @@
 ## Nova versão
+- Nas séries, cada episódio mostra o que já foi assistido ou quanto falta, e cada temporada tem um tracinho de avanço.
+- Segure OK (no celular, o dedo) no botão da temporada para marcar ou desmarcar como assistida.
+
+## Versão 0.1.147 • 01/01/2027
 - Nas séries, os episódios agora são separados por temporada, com um botão para cada uma. A tela abre na temporada do último episódio que você viu.
 - Na tela da série, a capa fica menor, ao lado do título, e sobra mais espaço para a sinopse.
 

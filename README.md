@@ -125,7 +125,9 @@ Controles do trailer: OK pausa e continua, ◀ ▶ voltam e avançam 10 segundos
 
 ### Série
 
-A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à direita. Com mais de uma temporada, há um botão para cada uma acima da lista, que mostra só os episódios da escolhida (nas TVs, ▲ no primeiro episódio leva aos botões). A tela abre no último episódio aberto no aparelho ou com ponto de parada vindo de outro (`ui/Seasons.kt`). Segure OK em um episódio para favoritar.
+A tela da série mostra capa, sinopse e elenco à esquerda e os episódios à direita. Com mais de uma temporada, há um botão para cada uma acima da lista, que mostra só os episódios da escolhida (nas TVs, ▲ no primeiro episódio leva aos botões). A tela abre no último episódio aberto no aparelho ou com ponto de parada vindo de outro (`ui/Seasons.kt`).
+
+**Assistidos:** o episódio que chega ao fim fica marcado (barra cheia e "✓ Assistido"); o começado mostra quanto falta; o botão da temporada tem um tracinho proporcional. Segurar OK no botão marca ou desmarca a temporada. As marcas sincronizam em `casas/<código>/seen` (`data/WatchedStore.kt`, `Seen` em `tizen/core.js`). O que terminou antes desta versão não tem marca. A pedido do Geraldo, aparelhos com código da casa já começam com Emily em Paris marcada (temporadas 1 a 5 e T6E01): é um caso fixo no código, que pode sair depois. Segure OK em um episódio para favoritar.
 
 ### Continuar de onde parou
 

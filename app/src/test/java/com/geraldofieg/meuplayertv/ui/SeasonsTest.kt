@@ -23,4 +23,20 @@ class SeasonsTest {
         assertEquals("a", Seasons.start(episodes, emptyMap())?.id)
         assertEquals("c", Seasons.start(episodes, mapOf("b" to 10L, "c" to 20L, "x" to 99L))?.id)
     }
+
+    @Test
+    fun skipsWatchedEpisodes() {
+        assertEquals("c", Seasons.start(episodes, emptyMap(), setOf("a", "b"))?.id)
+        assertEquals("b", Seasons.start(episodes, mapOf("a" to 5L), setOf("a"))?.id)
+        assertEquals("c", Seasons.start(episodes, emptyMap(), setOf("a", "b", "c"))?.id)
+        assertEquals(0.5f, Seasons.share(episodes.take(2), setOf("a")))
+    }
+
+    @Test
+    fun initialMarksOnlyForThatSeries() {
+        val list = listOf(episode("a", 1), episode("e", 5), episode("f", 6),
+            TvContent(id = "g", name = "g", group = "Temporada 6 • Episódio 2", kind = ContentKind.EPISODE))
+        assertEquals(listOf("a", "e", "f"), Seasons.initialWatched("Emily em Paris", list))
+        assertEquals(emptyList<String>(), Seasons.initialWatched("Outra série", list))
+    }
 }

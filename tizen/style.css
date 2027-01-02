@@ -45,7 +45,11 @@ body.playing #app,body.playing #page{display:none!important}
 #episodes{left:780px;top:60px;width:1080px;height:960px}
 #episodes.seasoned{top:150px;height:870px}
 #seasons{position:absolute;left:780px;top:60px;width:1080px;height:72px;white-space:nowrap;overflow:hidden}
-#seasons .btn{padding:0 24px}
+#seasons .btn{position:relative;padding:0 16px}
+#seasons .mark{position:absolute;left:12px;right:12px;bottom:4px;height:5px;margin:0;background:#55698F;line-height:0}
+#seasons .mark i,.ch .seen i{display:block;height:100%;background:#4FD8E8}
+.ch .seen{position:absolute;left:130px;right:20px;bottom:6px;height:5px;background:#55698F}
+.ch.focus .seen i{background:#fff}
 #seasons .btn.on{background:#2D3A55;border-color:#25A7E8}
 #seasons span{display:inline-block;line-height:72px;margin-right:12px;color:#B7C2D0}
 #modal{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.7);display:none;z-index:8}
